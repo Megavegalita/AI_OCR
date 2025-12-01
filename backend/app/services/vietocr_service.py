@@ -14,6 +14,37 @@ settings = get_settings()
 _vietocr_predictor = None
 
 
+def _detect_gpu_device():
+    """
+    Detect available GPU device for PyTorch.
+    
+    Returns:
+        str: Device string ('cuda', 'mps', or 'cpu')
+    """
+    try:
+        import torch
+        
+        # Check for CUDA (NVIDIA GPU)
+        if torch.cuda.is_available():
+            device_count = torch.cuda.device_count()
+            logger.info(f"CUDA GPU detected: {device_count} device(s)")
+            return 'cuda'
+        
+        # Check for MPS (Apple Silicon GPU)
+        if hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+            logger.info("Apple Silicon GPU (MPS) detected")
+            return 'mps'
+        
+        logger.info("No GPU available, using CPU")
+        return 'cpu'
+    except ImportError:
+        logger.warning("PyTorch not available, using CPU")
+        return 'cpu'
+    except Exception as e:
+        logger.warning(f"GPU detection failed: {e}, using CPU")
+        return 'cpu'
+
+
 def _get_vietocr_predictor():
     """Get or create VietOCR predictor instance."""
     global _vietocr_predictor
@@ -22,14 +53,22 @@ def _get_vietocr_predictor():
             from vietocr.tool.predictor import Predictor
             from vietocr.tool.config import Cfg
 
+            # Detect GPU device
+            if settings.ocr_use_gpu:
+                device = _detect_gpu_device()
+            else:
+                device = 'cpu'
+            
+            logger.info(f"Initializing VietOCR with device: {device}")
+
             # Load VietOCR config
             config = Cfg.load_config_from_name('vgg_transformer')
-            config['device'] = 'cuda' if settings.ocr_use_gpu else 'cpu'
+            config['device'] = device
             config['cnn']['pretrained'] = False
             config['predictor']['beamsearch'] = False
 
             _vietocr_predictor = Predictor(config)
-            logger.info("VietOCR initialized successfully")
+            logger.info(f"VietOCR initialized successfully on {device}")
         except ImportError:
             logger.error("VietOCR not installed. Please install it: pip install vietocr")
             raise
