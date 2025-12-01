@@ -68,7 +68,15 @@ async def upload_invoice(file: UploadFile = File(...)) -> InvoiceResponse:
 
         invoice = await InvoiceRepository.create(invoice_data)
 
-        # TODO: Queue OCR task (will be implemented in Phase 3)
+        # Queue OCR task
+        from app.worker.tasks import process_ocr_task
+
+        try:
+            ocr_task = process_ocr_task.delay(str(invoice.id))
+            logger.info(f"OCR task queued for invoice {invoice.id}: {ocr_task.id}")
+        except Exception as e:
+            logger.error(f"Failed to queue OCR task: {e}")
+            # Continue even if task queueing fails
 
         return InvoiceResponse(
             id=str(invoice.id),
