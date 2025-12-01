@@ -106,18 +106,21 @@ class VietOCRService:
             # Use PaddleOCR for text detection (get bounding boxes)
             from paddleocr import PaddleOCR
 
-            # Initialize PaddleOCR for detection only
-            ocr_detector = PaddleOCR(
-                use_angle_cls=False,
-                lang='ch',  # Chinese model for detection
-                use_gpu=settings.ocr_use_gpu,
-                det=True,
-                rec=False,  # Only detection, no recognition
-                show_log=False,
-            )
+            # Initialize PaddleOCR - use minimal parameters for compatibility
+            # Newer versions may have different API
+            try:
+                # Try with minimal parameters first
+                ocr_detector = PaddleOCR(lang='ch')
+            except Exception as e:
+                logger.warning(f"PaddleOCR init failed: {e}, trying default")
+                ocr_detector = PaddleOCR()
 
-            # Detect text regions
-            detection_result = ocr_detector.ocr(image_path_str, cls=False)
+            # Detect text regions (get full OCR result, we'll only use bounding boxes)
+            try:
+                detection_result = ocr_detector.ocr(image_path_str, cls=False)
+            except TypeError:
+                # Some versions don't support cls parameter
+                detection_result = ocr_detector.ocr(image_path_str)
 
             text_lines: list[OCRTextLine] = []
             full_text_parts: list[str] = []
