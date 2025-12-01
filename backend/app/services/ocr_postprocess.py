@@ -22,32 +22,72 @@ class OCRPostProcessor:
         "khachle": "khách lẻ",
         "thungan": "thu ngân",
         "banhang": "bán hàng",
-        # Common products
+        # Common products - variations
         "suatuoiduongden": "sữa tươi đường đen",
+        "sura tuoiduongden": "sữa tươi đường đen",
+        "sura tuoi duong den": "sữa tươi đường đen",
+        "sura tuoi duongden": "sữa tươi đường đen",
+        "sua tuoi duong den": "sữa tươi đường đen",
+        "sua tuoi duongden": "sữa tươi đường đen",
         "yaourtdau": "yaourt đậu",
+        "yaourt dau": "yaourt đậu",
+        "yaourt đau": "yaourt đậu",
         "liptongo": "lipton go",
+        "lipton go": "lipton go",
         "tralaivai": "trà lái vải",
+        "tra laivai": "trà lái vải",
+        "tra lai vai": "trà lái vải",
+        "tra lai vải": "trà lái vải",
         "milodam": "milo đá",
+        "milo dam": "milo đá",
+        "milo da": "milo đá",
         # Common phrases
         "ngay": "ngày",
         "vao": "vào",
         "gira": "giờ ra",
+        "glra": "giờ ra",
         "dongia": "đơn giá",
+        "d.gia": "đơn giá",
         "soluong": "số lượng",
+        "sl": "SL",
         "thanhtien": "thành tiền",
+        "tt": "TT",
+        # Common invoice fields
+        "tong thanh tien": "tổng thành tiền",
+        "tong cong": "tổng cộng",
+        "tien khach tra": "tiền khách trả",
+        "tien thira": "tiền thừa",
+        "xin cam on": "xin cảm ơn",
+        "xin cam on,": "xin cảm ơn,",
+        "hen gap lai": "hẹn gặp lại",
+        "hen gap lai quy khach": "hẹn gặp lại quý khách",
+        "quy khach": "quý khách",
+        "quy khach!": "quý khách!",
+        "khach le": "khách lẻ",
+        "thu ngan": "thu ngân",
+        "ban hang": "bán hàng",
+        # Numbers and amounts
+        "vat": "VAT",
+        "vat(100%)": "VAT(100%)",
+        "vat (100%)": "VAT(100%)",
     }
 
     # Patterns to fix spacing issues
     SPACING_PATTERNS = [
-        # Fix missing spaces before numbers
-        (r"([a-zA-ZÀ-ỹ])(\d)", r"\1 \2"),
+        # Fix missing spaces before numbers (but not in dates/times)
+        (r"([a-zA-ZÀ-ỹ])(\d{4,})", r"\1 \2"),  # Years
+        (r"([a-zA-ZÀ-ỹ])(\d{1,3}[,.]\d{3})", r"\1 \2"),  # Amounts
         (r"(\d)([a-zA-ZÀ-ỹ])", r"\1 \2"),
         # Fix missing spaces after colons
         (r":([a-zA-ZÀ-ỹ])", r": \1"),
         # Fix missing spaces before common words
-        (r"([a-zA-ZÀ-ỹ])(Tong|Tien|VAT|SL|TT)", r"\1 \2"),
+        (r"([a-zA-ZÀ-ỹ])(Tong|Tien|VAT|SL|TT|Powered)", r"\1 \2"),
         # Fix missing spaces in common phrases
-        (r"([a-zA-ZÀ-ỹ])(thanh|tien|khach|thira)", r"\1 \2"),
+        (r"([a-zA-ZÀ-ỹ])(thanh|tien|khach|thira|cong)", r"\1 \2"),
+        # Fix missing spaces after commas
+        (r",([a-zA-ZÀ-ỹ])", r", \1"),
+        # Fix multiple spaces
+        (r" {2,}", " "),
     ]
 
     @classmethod
@@ -66,20 +106,25 @@ class OCRPostProcessor:
         sorted_words = sorted(cls.VIETNAMESE_WORDS.items(), key=lambda x: len(x[0]), reverse=True)
 
         for wrong, correct in sorted_words:
-            # Case-insensitive replacement with word boundaries where appropriate
-            # For multi-word phrases, use simple replacement
-            if " " in wrong or len(wrong) > 10:
-                # Simple replacement for phrases
-                result = result.replace(wrong, correct)
-                result = result.replace(wrong.lower(), correct)
-                result = result.replace(wrong.upper(), correct)
-            else:
-                # Word boundary replacement for single words
-                pattern = re.compile(r'\b' + re.escape(wrong) + r'\b', re.IGNORECASE)
-                result = pattern.sub(correct, result)
-                # Also try without word boundaries for cases where it's part of a larger word
-                pattern_no_boundary = re.compile(re.escape(wrong), re.IGNORECASE)
-                result = pattern_no_boundary.sub(correct, result)
+            # Try multiple replacement strategies for better coverage
+            # 1. Exact match (case-insensitive) - most reliable
+            result = re.sub(re.escape(wrong), correct, result, flags=re.IGNORECASE)
+            
+            # 2. With word boundaries for standalone words
+            pattern_boundary = re.compile(r'\b' + re.escape(wrong) + r'\b', re.IGNORECASE)
+            result = pattern_boundary.sub(correct, result)
+            
+            # 3. Simple string replacement (handles all cases)
+            result = result.replace(wrong, correct)
+            result = result.replace(wrong.lower(), correct)
+            result = result.replace(wrong.upper(), correct)
+            result = result.replace(wrong.capitalize(), correct)
+            
+            # 4. Handle variations with spaces
+            wrong_no_space = wrong.replace(" ", "")
+            if wrong_no_space != wrong:
+                result = result.replace(wrong_no_space, correct)
+                result = re.sub(re.escape(wrong_no_space), correct, result, flags=re.IGNORECASE)
 
         return result
 
@@ -111,6 +156,14 @@ class OCRPostProcessor:
 
         # Fix spaces before closing parentheses
         result = re.sub(r" +\)", ")", result)
+        
+        # Fix spaces around colons (but keep in times/dates)
+        result = re.sub(r" :", ":", result)
+        result = re.sub(r":([a-zA-ZÀ-ỹ])", r": \1", result)
+        
+        # Fix spaces around periods (but keep in numbers)
+        result = re.sub(r" \.", ".", result)
+        result = re.sub(r"\.([a-zA-ZÀ-ỹ])", r". \1", result)
 
         return result.strip()
 
@@ -130,11 +183,15 @@ class OCRPostProcessor:
         # Fix common character recognition errors
         replacements = {
             "P0S": "POS",
+            "P0S365": "POS365",
             "GOVap": "GỐ VAP",
             "SOT.!": "SỐT.!",
             "n:B.5[A]": "Mã: B.5[A]",
+            "n:": "Mã:",
             "achhang:": "Bán hàng:",
+            "achhang": "Bán hàng",
             "hungan:": "Thu ngân:",
+            "hungan": "Thu ngân",
             "enhang": "Bán hàng",
             "D.gia": "Đơn giá",
             "hengop": "hẹn gặp",
@@ -145,6 +202,10 @@ class OCRPostProcessor:
             "hengop lal": "hẹn gặp lại",
             "quykhach": "quý khách",
             "quykhach!": "quý khách!",
+            "Powered by": "Powered by",
+            "Poweredby": "Powered by",
+            "POS 365": "POS365",
+            "POS365.VN": "POS365.VN",
         }
 
         for wrong, correct in replacements.items():
@@ -166,14 +227,25 @@ class OCRPostProcessor:
         if not text:
             return text
 
-        # Step 1: Fix common errors
+        # Step 1: Fix common errors (most specific first)
         result = cls.fix_common_errors(text)
 
-        # Step 2: Fix Vietnamese words
+        # Step 2: Fix Vietnamese words (before spacing to avoid breaking patterns)
         result = cls.fix_vietnamese_words(result)
 
-        # Step 3: Fix spacing
+        # Step 3: Fix spacing (after word fixes to clean up)
         result = cls.fix_spacing(result)
+        
+        # Step 4: Final cleanup - remove extra blank lines
+        lines = result.split('\n')
+        cleaned_lines = []
+        for line in lines:
+            cleaned_line = line.strip()
+            if cleaned_line:  # Keep non-empty lines
+                cleaned_lines.append(cleaned_line)
+            elif cleaned_lines and cleaned_lines[-1]:  # Keep single blank line between sections
+                cleaned_lines.append('')
+        result = '\n'.join(cleaned_lines).strip()
 
         return result
 
