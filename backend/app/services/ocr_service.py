@@ -21,13 +21,23 @@ def _get_paddleocr():
         try:
             from paddleocr import PaddleOCR
 
+            # For Vietnamese, use 'ch' (Chinese) model which supports Vietnamese characters better
+            # or use 'vi' if available, otherwise fallback to 'ch'
+            lang = settings.ocr_lang
+            if lang == 'vi':
+                # Chinese model typically works better for Vietnamese than Latin
+                # as it supports similar character sets
+                lang = 'ch'
+                logger.info("Using Chinese model for Vietnamese OCR (better character support)")
+
             _paddleocr_instance = PaddleOCR(
                 use_angle_cls=settings.ocr_use_angle_cls,
-                lang=settings.ocr_lang,
+                lang=lang,
                 use_gpu=settings.ocr_use_gpu,
                 det_limit_side_len=settings.ocr_det_limit_side_len,
+                show_log=False,  # Reduce log noise
             )
-            logger.info("PaddleOCR initialized successfully")
+            logger.info(f"PaddleOCR initialized successfully with lang={lang}")
         except ImportError:
             logger.error("PaddleOCR not installed. Please install it: pip install paddleocr")
             raise
