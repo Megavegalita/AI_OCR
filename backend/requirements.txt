@@ -1,0 +1,39 @@
+# FastAPI and Web Server
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Database
+asyncpg==0.29.0
+sqlalchemy==2.0.23
+alembic==1.12.1
+
+# Task Queue
+celery==5.3.4
+redis==5.0.1
+
+# HTTP Client
+httpx==0.25.1
+aiohttp==3.9.1
+
+# Configuration
+pydantic==2.5.0
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+
+# Object Storage
+minio==7.2.0
+boto3==1.29.7
+
+# OCR
+paddleocr==2.7.3
+paddlepaddle==2.5.2
+
+# Image Processing
+Pillow==10.1.0
+opencv-python==4.8.1.78
+
+# Utilities
+python-dateutil==2.8.2
+pytz==2023.3
+
