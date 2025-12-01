@@ -28,10 +28,6 @@ def _get_minio_client() -> Minio:
     return _minio_client
 
 
-# Expose settings for tasks
-MinIOService.settings = settings
-
-
 class MinIOService:
     """Service for MinIO object storage operations."""
 
