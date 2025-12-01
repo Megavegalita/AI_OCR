@@ -1,0 +1,81 @@
+{
+  "total_images": 4,
+  "results": [
+    {
+      "engine": "vietocr_simple",
+      "device": "mps",
+      "times": [
+        2.4213602542877197,
+        0.03332710266113281,
+        0.0314180850982666
+      ],
+      "avg_time": 0.8287018140157064,
+      "min_time": 0.0314180850982666,
+      "max_time": 2.4213602542877197,
+      "std_dev": 1.3792829991028945,
+      "text_length": 1,
+      "sample_text": "C"
+    },
+    {
+      "engine": "paddleocr",
+      "device": "CPU/GPU (auto)",
+      "times": [
+        0.08698606491088867,
+        0.03493189811706543,
+        0.02735590934753418
+      ],
+      "avg_time": 0.049757957458496094,
+      "min_time": 0.02735590934753418,
+      "max_time": 0.08698606491088867,
+      "std_dev": 0.03246225330786792,
+      "text_length": 1,
+      "sample_text": "C"
+    }
+  ],
+  "batch_results": [
+    {
+      "engine": "vietocr_simple",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 4,
+      "failed": 0,
+      "total_time": 0.2924189567565918,
+      "avg_time_per_image": 0.07310473918914795,
+      "throughput": 13.679003729329292
+    },
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 0,
+      "failed": 4,
+      "total_time": 27.597458362579346,
+      "avg_time_per_image": 6.899364590644836,
+      "throughput": 0.0
+    },
+    {
+      "engine": "paddleocr",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 4,
+      "failed": 0,
+      "total_time": 0.17821502685546875,
+      "avg_time_per_image": 0.04455375671386719,
+      "throughput": 22.44479643820369
+    }
+  ],
+  "summary": {
+    "fastest_engine": "paddleocr",
+    "fastest_avg_time": 0.049757957458496094,
+    "most_text_engine": "vietocr_simple",
+    "most_text_length": 1,
+    "best_throughput_engine": "paddleocr",
+    "best_throughput": 22.44479643820369
+  },
+  "recommendations": [
+    "\u2705 Apple Silicon GPU (MPS) + Neural Engine detected",
+    "\ud83d\udca1 Optimal concurrency: 6-8 workers",
+    "\ud83d\udca1 Optimal batch size: 4-8 images",
+    "\ud83d\ude80 paddleocr has best throughput: 22.44 images/s"
+  ]
+}
