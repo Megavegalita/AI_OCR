@@ -40,6 +40,35 @@ services:
       - app_network
     restart: unless-stopped
 
+  # API Service
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai_ocr_api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/ai_ocr
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minio_password
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
   # Celery Workers
   worker-ocr:
     build:
