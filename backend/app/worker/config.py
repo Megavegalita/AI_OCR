@@ -31,8 +31,12 @@ CELERY_RESULT_EXPIRES = 3600  # 1 hour
 CELERY_RESULT_EXTENDED = True
 
 # Worker Configuration
-CELERY_WORKER_CONCURRENCY = 4
-CELERY_WORKER_MAX_TASKS_PER_CHILD = 1000
+# Optimize concurrency for GPU utilization:
+# - Apple Silicon (MPS): 6-8 workers optimal for Neural Engine
+# - NVIDIA GPU (CUDA): 8-16 workers depending on GPU memory
+# - CPU: 2-4 workers
+CELERY_WORKER_CONCURRENCY = 4  # Default, override via command line for GPU
+CELERY_WORKER_MAX_TASKS_PER_CHILD = 50  # Restart workers after N tasks to prevent memory leaks
 
 # Task Routes
 CELERY_TASK_ROUTES = {
