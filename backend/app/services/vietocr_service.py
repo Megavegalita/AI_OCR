@@ -122,51 +122,88 @@ class VietOCRService:
                     raise
 
             # Detect text regions
-            # PaddleOCR returns: [[bbox_coords, (text, confidence)], ...]
+            # PaddleOCR v2+ uses predict() and returns OCRResult object
+            # Old format: [[bbox_coords, (text, confidence)], ...]
+            # New format: OCRResult with dt_polys, rec_texts, rec_scores, rec_polys
             try:
-                detection_result = ocr_detector.ocr(image_path_str, cls=False)
-            except TypeError:
-                # Some versions don't support cls parameter
-                detection_result = ocr_detector.ocr(image_path_str)
+                # Try new API first (predict method)
+                detection_result = ocr_detector.predict(image_path_str)
+                
+                # Check if it's new format (OCRResult object)
+                if detection_result and len(detection_result) > 0:
+                    ocr_result = detection_result[0]
+                    
+                    # Check if it has new format attributes
+                    if hasattr(ocr_result, 'dt_polys') or (isinstance(ocr_result, dict) and 'dt_polys' in ocr_result):
+                        # New format: use dt_polys for detection, rec_polys for recognition
+                        if isinstance(ocr_result, dict):
+                            dt_polys = ocr_result.get('dt_polys', [])
+                            rec_polys = ocr_result.get('rec_polys', [])
+                            rec_texts = ocr_result.get('rec_texts', [])
+                        else:
+                            dt_polys = getattr(ocr_result, 'dt_polys', [])
+                            rec_polys = getattr(ocr_result, 'rec_polys', [])
+                            rec_texts = getattr(ocr_result, 'rec_texts', [])
+                        
+                        # Use detection polygons (dt_polys) for cropping
+                        detection_polys = dt_polys if dt_polys else rec_polys
+                    else:
+                        # Old format, try ocr method
+                        raise AttributeError("Not new format")
+                else:
+                    raise AttributeError("No result")
+            except (AttributeError, TypeError):
+                # Fallback to old API (ocr method)
+                try:
+                    detection_result = ocr_detector.ocr(image_path_str, cls=False)
+                except TypeError:
+                    # Some versions don't support cls parameter
+                    detection_result = ocr_detector.ocr(image_path_str)
+                
+                # Old format processing
+                detection_polys = None
+                if detection_result and detection_result[0]:
+                    # Convert old format to list of bboxes
+                    old_format_bboxes = []
+                    for line in detection_result[0]:
+                        if line and len(line) >= 1 and isinstance(line[0], list):
+                            old_format_bboxes.append(line[0])
+                    detection_polys = old_format_bboxes if old_format_bboxes else None
 
             text_lines: list[OCRTextLine] = []
             full_text_parts: list[str] = []
 
-            if detection_result and detection_result[0]:
+            if detection_polys:
                 # For each detected text box, use VietOCR for recognition
-                # PaddleOCR format: [[bbox_coords, (text, confidence)], ...]
-                # bbox_coords: [[x1, y1], [x2, y2], [x3, y3], [x4, y4]]
-                for line in detection_result[0]:
-                    if line and len(line) >= 1:
-                        # Handle different PaddleOCR output formats
-                        if isinstance(line[0], list) and len(line[0]) > 0:
-                            # Standard format: bbox is list of [x, y] pairs
-                            bbox_coords = line[0]
-                            
-                            # Extract coordinates safely
-                            try:
-                                x_coords = []
-                                y_coords = []
-                                for coord in bbox_coords:
-                                    if isinstance(coord, (list, tuple)) and len(coord) >= 2:
-                                        try:
-                                            x_coords.append(float(coord[0]))
-                                            y_coords.append(float(coord[1]))
-                                        except (ValueError, TypeError):
-                                            continue
-                                
-                                if not x_coords or not y_coords:
+                for i, bbox_coords in enumerate(detection_polys):
+                    if bbox_coords is None:
+                        continue
+                    
+                    # Extract coordinates safely
+                    try:
+                        x_coords = []
+                        y_coords = []
+                        
+                        # Handle numpy array or list
+                        if hasattr(bbox_coords, 'tolist'):
+                            bbox_coords = bbox_coords.tolist()
+                        
+                        for coord in bbox_coords:
+                            if isinstance(coord, (list, tuple)) and len(coord) >= 2:
+                                try:
+                                    x_coords.append(float(coord[0]))
+                                    y_coords.append(float(coord[1]))
+                                except (ValueError, TypeError):
                                     continue
-                                    
-                                x1, x2 = max(0, int(min(x_coords))), min(img.width, int(max(x_coords)))
-                                y1, y2 = max(0, int(min(y_coords))), min(img.height, int(max(y_coords)))
-                            except (ValueError, TypeError, IndexError) as e:
-                                logger.warning(f"Failed to parse bbox coordinates: {e}, skipping")
-                                continue
-                        else:
-                            # Unexpected format, skip
-                            logger.warning(f"Unexpected bbox format: {type(line[0])}, skipping")
+                        
+                        if not x_coords or not y_coords:
                             continue
+                            
+                        x1, x2 = max(0, int(min(x_coords))), min(img.width, int(max(x_coords)))
+                        y1, y2 = max(0, int(min(y_coords))), min(img.height, int(max(y_coords)))
+                    except (ValueError, TypeError, IndexError) as e:
+                        logger.warning(f"Failed to parse bbox coordinates: {e}, skipping")
+                        continue
 
                         # Skip if box is too small
                         if (x2 - x1) < 10 or (y2 - y1) < 10:
