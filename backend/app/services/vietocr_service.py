@@ -125,6 +125,8 @@ class VietOCRService:
             # PaddleOCR v2+ uses predict() and returns OCRResult object
             # Old format: [[bbox_coords, (text, confidence)], ...]
             # New format: OCRResult with dt_polys, rec_texts, rec_scores, rec_polys
+            detection_polys = None
+            
             try:
                 # Try new API first (predict method)
                 detection_result = ocr_detector.predict(image_path_str)
@@ -139,21 +141,21 @@ class VietOCRService:
                         if isinstance(ocr_result, dict):
                             dt_polys = ocr_result.get('dt_polys', [])
                             rec_polys = ocr_result.get('rec_polys', [])
-                            rec_texts = ocr_result.get('rec_texts', [])
                         else:
                             dt_polys = getattr(ocr_result, 'dt_polys', [])
                             rec_polys = getattr(ocr_result, 'rec_polys', [])
-                            rec_texts = getattr(ocr_result, 'rec_texts', [])
                         
-                        # Use detection polygons (dt_polys) for cropping
+                        # Use detection polygons (dt_polys) for cropping, fallback to rec_polys
                         detection_polys = dt_polys if dt_polys else rec_polys
+                        logger.info(f"Using PaddleOCR v2+ format: {len(detection_polys)} polygons detected")
                     else:
                         # Old format, try ocr method
                         raise AttributeError("Not new format")
                 else:
                     raise AttributeError("No result")
-            except (AttributeError, TypeError):
+            except (AttributeError, TypeError, Exception) as e:
                 # Fallback to old API (ocr method)
+                logger.info(f"Falling back to old PaddleOCR API: {e}")
                 try:
                     detection_result = ocr_detector.ocr(image_path_str, cls=False)
                 except TypeError:
@@ -161,7 +163,6 @@ class VietOCRService:
                     detection_result = ocr_detector.ocr(image_path_str)
                 
                 # Old format processing
-                detection_polys = None
                 if detection_result and detection_result[0]:
                     # Convert old format to list of bboxes
                     old_format_bboxes = []
@@ -169,6 +170,8 @@ class VietOCRService:
                         if line and len(line) >= 1 and isinstance(line[0], list):
                             old_format_bboxes.append(line[0])
                     detection_polys = old_format_bboxes if old_format_bboxes else None
+                    if detection_polys:
+                        logger.info(f"Using PaddleOCR old format: {len(detection_polys)} bboxes detected")
 
             text_lines: list[OCRTextLine] = []
             full_text_parts: list[str] = []
