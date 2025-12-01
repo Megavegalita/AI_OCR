@@ -53,7 +53,8 @@ async def upload_invoice(file: UploadFile = File(...)) -> InvoiceResponse:
 
     try:
         # Upload to MinIO
-        object_name = f"invoices/{UUID().hex}/{file.filename}"
+        from uuid import uuid4
+        object_name = f"invoices/{uuid4().hex}/{file.filename}"
         await MinIOService.upload_file_bytes(file_bytes, object_name, file.content_type)
 
         # Get file URL
