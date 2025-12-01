@@ -23,7 +23,7 @@ Mỗi phase sẽ có file plan riêng:
 | Phase | File | Status |
 |-------|------|--------|
 | Phase 1 | `phase_1_setup_infrastructure.md` | ✅ Completed |
-| Phase 2 | `phase_2_backend_core_services.md` | ⏳ Pending |
+| Phase 2 | `phase_2_backend_core_services.md` | ✅ Completed |
 | Phase 3 | `phase_3_celery_workers_task_queue.md` | ⏳ Pending |
 | Phase 4 | `phase_4_pwa_frontend_invoice_capture.md` | ⏳ Pending |
 | Phase 5 | `phase_5_admin_dashboard_review_approval.md` | ⏳ Pending |
