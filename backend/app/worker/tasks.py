@@ -76,10 +76,11 @@ def process_ocr_task(self, invoice_id: str) -> dict:
             raise ValueError(f"Invoice has no image path: {invoice_id}")
 
         # Download image từ MinIO
+        from app.services.minio_service import _get_minio_client
         from app.config import get_settings
 
         minio_settings = get_settings()
-        minio_client = MinIOService._get_minio_client()
+        minio_client = _get_minio_client()
         bucket_name = minio_settings.minio_bucket_name
 
         with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as tmp_file:
