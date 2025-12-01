@@ -12,62 +12,62 @@ class InvoiceLineItem(BaseModel):
     """Invoice line item model."""
 
     name: str
-    unit: str Optional[| None] = None
-    quantity: Decimal Optional[| None] = None
-    unit_price: int Optional[| None] = None  # Amount in VND (smallest unit)
-    amount: int Optional[| None] = None  # Amount in VND (smallest unit)
-    line_number: int Optional[| None] = None
+    unit: Optional[str] = None
+    quantity: Optional[Decimal] = None
+    unit_price: Optional[int] = None  # Amount in VND (smallest unit)
+    amount: Optional[int] = None  # Amount in VND (smallest unit)
+    line_number: Optional[int] = None
 
 
 class InvoiceBase(BaseModel):
     """Base invoice model."""
 
-    invoice_serial: str Optional[| None] = None
-    invoice_number: str Optional[| None] = None
+    invoice_serial: Optional[str] = None
+    invoice_number: Optional[str] = None
     date: Optional[date] = None
-    seller_name: str Optional[| None] = None
-    seller_tax_id: str Optional[| None] = None
-    seller_address: str Optional[| None] = None
-    buyer_name: str Optional[| None] = None
-    buyer_tax_id: str Optional[| None] = None
-    buyer_address: str Optional[| None] = None
-    total_amount_pre_tax: int Optional[| None] = None  # Amount in VND
-    tax_rate: Decimal Optional[| None] = None
-    tax_amount: int Optional[| None] = None  # Amount in VND
-    total_amount: int Optional[| None] = None  # Amount in VND
+    seller_name: Optional[str] = None
+    seller_tax_id: Optional[str] = None
+    seller_address: Optional[str] = None
+    buyer_name: Optional[str] = None
+    buyer_tax_id: Optional[str] = None
+    buyer_address: Optional[str] = None
+    total_amount_pre_tax: Optional[int] = None  # Amount in VND
+    tax_rate: Optional[Decimal] = None
+    tax_amount: Optional[int] = None  # Amount in VND
+    total_amount: Optional[int] = None  # Amount in VND
     status: str = "PENDING"
-    confidence_score: Decimal Optional[| None] = None
-    ocr_text: str Optional[| None] = None
-    extracted_data: dict[str, Any] Optional[| None] = None
-    image_url: str Optional[| None] = None
-    image_path: str Optional[| None] = None
+    confidence_score: Optional[Decimal] = None
+    ocr_text: Optional[str] = None
+    extracted_data: Optional[dict[str, Any]] = None
+    image_url: Optional[str] = None
+    image_path: Optional[str] = None
 
 
 class InvoiceCreate(InvoiceBase):
     """Invoice creation model."""
 
-    created_by: UUID Optional[| None] = None
+    created_by: Optional[UUID] = None
 
 
 class InvoiceUpdate(BaseModel):
     """Invoice update model."""
 
-    invoice_serial: str Optional[| None] = None
-    invoice_number: str Optional[| None] = None
+    invoice_serial: Optional[str] = None
+    invoice_number: Optional[str] = None
     date: Optional[date] = None
-    seller_name: str Optional[| None] = None
-    seller_tax_id: str Optional[| None] = None
-    seller_address: str Optional[| None] = None
-    buyer_name: str Optional[| None] = None
-    buyer_tax_id: str Optional[| None] = None
-    buyer_address: str Optional[| None] = None
-    total_amount_pre_tax: int Optional[| None] = None
-    tax_rate: Decimal Optional[| None] = None
-    tax_amount: int Optional[| None] = None
-    total_amount: int Optional[| None] = None
-    status: str Optional[| None] = None
-    confidence_score: Decimal Optional[| None] = None
-    approved_by: UUID Optional[| None] = None
+    seller_name: Optional[str] = None
+    seller_tax_id: Optional[str] = None
+    seller_address: Optional[str] = None
+    buyer_name: Optional[str] = None
+    buyer_tax_id: Optional[str] = None
+    buyer_address: Optional[str] = None
+    total_amount_pre_tax: Optional[int] = None
+    tax_rate: Optional[Decimal] = None
+    tax_amount: Optional[int] = None
+    total_amount: Optional[int] = None
+    status: Optional[str] = None
+    confidence_score: Optional[Decimal] = None
+    approved_by: Optional[UUID] = None
 
 
 class Invoice(InvoiceBase):
@@ -76,9 +76,9 @@ class Invoice(InvoiceBase):
     id: UUID
     created_at: datetime
     updated_at: datetime
-    created_by: UUID Optional[| None] = None
-    approved_by: UUID Optional[| None] = None
-    approved_at: datetime Optional[| None] = None
+    created_by: Optional[UUID] = None
+    approved_by: Optional[UUID] = None
+    approved_at: Optional[datetime] = None
 
     @field_validator("status")
     @classmethod
@@ -93,4 +93,3 @@ class Invoice(InvoiceBase):
         """Pydantic config."""
 
         from_attributes = True
-
