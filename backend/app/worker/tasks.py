@@ -1,6 +1,9 @@
 """Celery tasks for invoice processing."""
 
+import asyncio
 import logging
+import tempfile
+from pathlib import Path
 from uuid import UUID
 
 from celery import Task
@@ -32,6 +35,16 @@ class BaseTaskWithRetry(Task):
         super().on_failure(exc, task_id, args, kwargs, einfo)
 
 
+def _run_async(coro):
+    """Run async function in sync context."""
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    return loop.run_until_complete(coro)
+
+
 @celery_app.task(
     bind=True,
     base=BaseTaskWithRetry,
@@ -55,7 +68,7 @@ def process_ocr_task(self, invoice_id: str) -> dict:
         logger.info(f"Processing OCR task for invoice: {invoice_id}")
 
         # Get invoice từ database
-        invoice = await InvoiceRepository.get_by_id(invoice_uuid)
+        invoice = _run_async(InvoiceRepository.get_by_id(invoice_uuid))
         if not invoice:
             raise ValueError(f"Invoice not found: {invoice_id}")
 
@@ -69,16 +82,13 @@ def process_ocr_task(self, invoice_id: str) -> dict:
         minio_client = MinIOService._get_minio_client()
         bucket_name = minio_settings.minio_bucket_name
 
-        import tempfile
-        from pathlib import Path
-
         with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as tmp_file:
             tmp_path = Path(tmp_file.name)
             minio_client.fget_object(bucket_name, invoice.image_path, str(tmp_path))
 
         try:
             # Process với OCR service
-            ocr_result = await OCRService.process_image(tmp_path)
+            ocr_result = _run_async(OCRService.process_image(tmp_path))
 
             # Update invoice trong database
             from app.models.invoice import InvoiceUpdate
@@ -101,7 +111,7 @@ def process_ocr_task(self, invoice_id: str) -> dict:
                 status="PROCESSING",  # Ready for LLM extraction
             )
 
-            await InvoiceRepository.update(invoice_uuid, updates)
+            _run_async(InvoiceRepository.update(invoice_uuid, updates))
 
             logger.info(f"OCR task completed for invoice: {invoice_id}")
 
@@ -126,7 +136,7 @@ def process_ocr_task(self, invoice_id: str) -> dict:
             from app.models.invoice import InvoiceUpdate
 
             updates = InvoiceUpdate(status="FAILED")
-            asyncio.run(InvoiceRepository.update(invoice_uuid, updates))
+            _run_async(InvoiceRepository.update(invoice_uuid, updates))
         except Exception as update_error:
             logger.error(f"Failed to update invoice status: {update_error}")
 
@@ -156,19 +166,17 @@ def process_llm_extraction_task(self, invoice_id: str) -> dict:
         invoice_uuid = UUID(invoice_id)
         logger.info(f"Processing LLM extraction task for invoice: {invoice_id}")
 
-        # Get invoice từ database (sync call)
-        import asyncio
-
-        invoice = asyncio.run(InvoiceRepository.get_by_id(invoice_uuid))
+        # Get invoice từ database
+        invoice = _run_async(InvoiceRepository.get_by_id(invoice_uuid))
         if not invoice:
             raise ValueError(f"Invoice not found: {invoice_id}")
 
         if not invoice.ocr_text:
             raise ValueError(f"Invoice has no OCR text: {invoice_id}")
 
-        # Extract data với LLM (sync call)
+        # Extract data với LLM
         llm_service = LLMService()
-        raw_extracted_data = asyncio.run(
+        raw_extracted_data = _run_async(
             llm_service.extract_invoice_data_with_retry(invoice.ocr_text, max_retries=3)
         )
 
@@ -208,7 +216,7 @@ def process_llm_extraction_task(self, invoice_id: str) -> dict:
             status="COMPLETED" if validation_result.is_valid else "REVIEW_NEEDED",
         )
 
-        asyncio.run(InvoiceRepository.update(invoice_uuid, updates))
+        _run_async(InvoiceRepository.update(invoice_uuid, updates))
 
         logger.info(f"LLM extraction task completed for invoice: {invoice_id}")
 
@@ -228,7 +236,7 @@ def process_llm_extraction_task(self, invoice_id: str) -> dict:
             from app.models.invoice import InvoiceUpdate
 
             updates = InvoiceUpdate(status="FAILED")
-            asyncio.run(InvoiceRepository.update(invoice_uuid, updates))
+            _run_async(InvoiceRepository.update(invoice_uuid, updates))
         except Exception as update_error:
             logger.error(f"Failed to update invoice status: {update_error}")
 
@@ -274,4 +282,3 @@ def process_invoice_pipeline(self, invoice_id: str) -> dict:
     except Exception as exc:
         logger.error(f"Invoice pipeline failed for {invoice_id}: {exc}", exc_info=True)
         raise
-
