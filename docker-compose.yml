@@ -75,7 +75,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile.worker
     container_name: ai_ocr_worker_ocr
-    command: celery -A app.worker.celery_app worker --loglevel=info --queues=ocr_tasks --concurrency=2
+    # Optimize concurrency: 4 workers for better GPU utilization
+    # Note: For GPU (CUDA), can increase further based on GPU memory
+    command: celery -A app.worker.celery_app worker --loglevel=info --queues=ocr_tasks --concurrency=4 --prefetch-multiplier=1
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/ai_ocr
       - REDIS_URL=redis://redis:6379/0

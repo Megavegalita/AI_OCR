@@ -47,8 +47,13 @@ echo "Queue: ocr_tasks"
 echo "GPU: Enabled (MPS for Apple Silicon)"
 echo ""
 
+# Optimize concurrency for Apple Silicon (M4 Pro)
+# MPS can handle multiple tasks, but limit to avoid memory issues
+# For Neural Engine, 4-8 workers is optimal
 celery -A app.worker.celery_app worker \
     --loglevel=info \
     --queues=ocr_tasks \
-    --concurrency=2
+    --concurrency=6 \
+    --prefetch-multiplier=1 \
+    --max-tasks-per-child=50
 
