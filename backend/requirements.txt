@@ -29,7 +29,12 @@ boto3==1.29.7
 # NumPy (must be < 2.0 for PaddleOCR compatibility)
 numpy<2.0.0
 
-# OCR
+# OCR - VietOCR for Vietnamese
+vietocr==0.3.4
+torch>=2.0.0
+torchvision>=0.15.0
+Pillow>=10.0.0
+# Keep PaddleOCR as fallback option
 paddleocr==2.7.3
 paddlepaddle>=2.6.2
 

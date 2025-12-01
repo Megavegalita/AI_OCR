@@ -1,4 +1,4 @@
-"""OCR Service using PaddleOCR."""
+"""OCR Service using VietOCR (primary) or PaddleOCR (fallback)."""
 
 import logging
 from pathlib import Path
@@ -6,37 +6,50 @@ from typing import BinaryIO
 
 from app.models.ocr import BoundingBox, OCRResult, OCRTextLine
 from app.config import get_settings
-from app.services.ocr_postprocess import OCRPostProcessor
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-# PaddleOCR will be imported lazily to handle import errors gracefully
+# OCR engines will be imported lazily
+_vietocr_predictor = None
 _paddleocr_instance = None
 
 
+_vietocr_available = None
+
+
+def _check_vietocr_available():
+    """Check if VietOCR is available."""
+    global _vietocr_available
+    if _vietocr_available is None:
+        try:
+            from vietocr.tool.predictor import Predictor
+            from vietocr.tool.config import Cfg
+            _vietocr_available = True
+        except ImportError:
+            _vietocr_available = False
+            logger.warning("VietOCR not available, will use PaddleOCR")
+    return _vietocr_available
+
+
 def _get_paddleocr():
-    """Get or create PaddleOCR instance."""
+    """Get or create PaddleOCR instance (fallback)."""
     global _paddleocr_instance
     if _paddleocr_instance is None:
         try:
             from paddleocr import PaddleOCR
 
-            # For Vietnamese, use 'ch' (Chinese) model which supports Vietnamese characters better
-            # or use 'vi' if available, otherwise fallback to 'ch'
             lang = settings.ocr_lang
             if lang == 'vi':
-                # Chinese model typically works better for Vietnamese than Latin
-                # as it supports similar character sets
                 lang = 'ch'
-                logger.info("Using Chinese model for Vietnamese OCR (better character support)")
+                logger.info("Using Chinese model for Vietnamese OCR (fallback)")
 
             _paddleocr_instance = PaddleOCR(
                 use_angle_cls=settings.ocr_use_angle_cls,
                 lang=lang,
                 use_gpu=settings.ocr_use_gpu,
                 det_limit_side_len=settings.ocr_det_limit_side_len,
-                show_log=False,  # Reduce log noise
+                show_log=False,
             )
             logger.info(f"PaddleOCR initialized successfully with lang={lang}")
         except ImportError:
@@ -55,6 +68,7 @@ class OCRService:
     async def process_image(image_path: str | Path) -> OCRResult:
         """
         Process image file and extract text.
+        Uses VietOCR for Vietnamese, falls back to PaddleOCR if VietOCR unavailable.
 
         Args:
             image_path: Path to image file
@@ -65,10 +79,22 @@ class OCRService:
         import time
 
         start_time = time.time()
+        image_path_str = str(image_path)
 
+        # Try VietOCR first for Vietnamese
+        if settings.ocr_lang == 'vi' and _check_vietocr_available():
+            try:
+                from app.services.vietocr_service import VietOCRService
+                logger.info("Using VietOCR for Vietnamese text recognition")
+                result = await VietOCRService.process_image(image_path_str)
+                return result
+            except Exception as e:
+                logger.warning(f"VietOCR failed, falling back to PaddleOCR: {e}")
+
+        # Fallback to PaddleOCR
         try:
+            logger.info("Using PaddleOCR for text recognition")
             ocr = _get_paddleocr()
-            image_path_str = str(image_path)
 
             # Process image
             result = ocr.ocr(image_path_str, cls=settings.ocr_use_angle_cls)
@@ -93,37 +119,18 @@ class OCRService:
                         full_text_parts.append(text)
 
             full_text = "\n".join(full_text_parts)
-            
-            # Post-process text to improve Vietnamese recognition
-            processed_text = OCRPostProcessor.post_process(full_text)
-            
-            # Update text lines with processed text (keep original for reference)
-            processed_lines = []
-            processed_parts = processed_text.split("\n")
-            for i, line in enumerate(text_lines):
-                if i < len(processed_parts):
-                    # Create new line with processed text
-                    processed_line = OCRTextLine(
-                        text=processed_parts[i],
-                        confidence=line.confidence,
-                        bbox=line.bbox,
-                    )
-                    processed_lines.append(processed_line)
-                else:
-                    processed_lines.append(line)
-            
             avg_confidence = sum(line.confidence for line in text_lines) / len(text_lines) if text_lines else 0.0
 
             processing_time_ms = int((time.time() - start_time) * 1000)
 
             return OCRResult(
-                text=processed_text,
-                lines=processed_lines,
+                text=full_text,
+                lines=text_lines,
                 confidence=avg_confidence,
                 processing_time_ms=processing_time_ms,
                 metadata={
                     "image_path": image_path_str,
-                    "original_text": full_text,  # Keep original for reference
+                    "engine": "paddleocr",
                 },
             )
 
