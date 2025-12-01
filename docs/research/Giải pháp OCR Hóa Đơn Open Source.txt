@@ -1,0 +1,551 @@
+﻿Báo cáo Nghiên cứu Kỹ thuật: Hệ thống Tự động hóa Xử lý Hóa đơn Việt Nam (End-to-End OCR & AI Pipeline)
+
+
+
+
+1. Tổng quan Điều hành (Executive Summary)
+
+
+
+
+1.1. Bối cảnh và Sự cấp thiết của Tự động hóa Dữ liệu Kế toán
+
+
+Trong bối cảnh nền kinh tế số của Việt Nam đang tăng trưởng mạnh mẽ, việc chuyển đổi số trong quy trình kế toán và tài chính không còn là một lựa chọn mà là một yêu cầu bắt buộc để duy trì lợi thế cạnh tranh. Đặc biệt, sự ra đời và thực thi của Thông tư 78/2021/TT-BTC và Nghị định 123/2020/NĐ-CP về hóa đơn điện tử đã tạo ra một khung pháp lý chuẩn hóa, thúc đẩy doanh nghiệp chuyển dịch hoàn toàn sang quản lý chứng từ số.1 Tuy nhiên, thực tế vận hành tại các doanh nghiệp Việt Nam cho thấy một "khoảng trống số hóa" (digital gap) đáng kể nằm ở khâu thu thập và nhập liệu đầu vào.
+Mặc dù hóa đơn điện tử (E-invoice) có định dạng chuẩn XML, nhưng quy trình thực tế thường liên quan đến việc nhân viên hiện trường (sales, logistics, mua hàng) nhận được bản in giấy, bản PDF qua email, hoặc ảnh chụp màn hình từ nhà cung cấp. Việc nhập liệu thủ công (manual entry) các thông tin này vào hệ thống ERP hoặc phần mềm kế toán không chỉ tốn kém thời gian nhân sự mà còn tiềm ẩn rủi ro sai sót cao, đặc biệt là với các trường thông tin quan trọng như Mã số thuế (MST), Ký hiệu mẫu số, và Tổng tiền thanh toán. Các nghiên cứu chỉ ra rằng chi phí xử lý thủ công một hóa đơn có thể dao động từ 1-3 USD khi tính toán toàn bộ thời gian nhân sự và chi phí cơ hội, chưa kể đến rủi ro pháp lý khi kê khai sai thuế.3
+
+
+1.2. Mục tiêu và Phạm vi Báo cáo
+
+
+Báo cáo này được xây dựng nhằm cung cấp một bản thiết kế toàn diện cho hệ thống OCR (Optical Character Recognition - Nhận dạng ký tự quang học) chuyên dụng cho hóa đơn Việt Nam. Mục tiêu là giải quyết bài toán "nhập liệu nhanh" thông qua quy trình:
+1. Thu thập tại nguồn: Sử dụng ứng dụng Web PWA (Progressive Web App) để chụp và xử lý sơ bộ ảnh hóa đơn ngay trên thiết bị di động của nhân viên.
+2. Xử lý thông minh: Kết hợp công nghệ OCR hiện đại (PaddleOCR) để trích xuất văn bản và AI tạo sinh (Generative AI - LLM) để hiểu ngữ nghĩa, chuẩn hóa dữ liệu.
+3. Tích hợp và Hiển thị: Lưu trữ dữ liệu có cấu trúc vào Database và cung cấp giao diện Dashboard trực quan cho kế toán viên đối soát.
+Giải pháp đề xuất tập trung tối đa vào việc sử dụng các công nghệ Mã nguồn mở (Open Source) để tối ưu hóa chi phí bản quyền, đồng thời đảm bảo khả năng tùy biến cao (customizability) để phù hợp với đặc thù đa dạng của hóa đơn Việt Nam. Báo cáo sẽ đi sâu phân tích từ yêu cầu kinh doanh (BRA) đến kiến trúc giải pháp (SA), lựa chọn công nghệ (Tech Stack), và chiến lược triển khai chi tiết.
+________________
+
+
+2. Phân tích Yêu cầu Kinh doanh (Business Requirements Analysis - BRA)
+
+
+Phân tích yêu cầu kinh doanh là bước nền tảng để đảm bảo giải pháp kỹ thuật giải quyết đúng nỗi đau của người dùng và phù hợp với quy trình vận hành thực tế.
+
+
+2.1. Phân tích Đối tượng Sử dụng và Luồng Công việc (User Personas & Workflows)
+
+
+Để hệ thống hoạt động hiệu quả, kiến trúc phải phục vụ được ba nhóm đối tượng chính với các nhu cầu và ràng buộc riêng biệt.
+
+
+2.1.1. Nhân viên Hiện trường (The Field Submitter)
+
+
+Đây là nhóm người dùng khởi tạo dữ liệu, thường là nhân viên kinh doanh, tài xế, hoặc nhân viên mua hàng.
+* Bối cảnh: Họ thường xuyên di chuyển, sử dụng thiết bị di động (smartphone) với kết nối internet không ổn định (3G/4G). Họ không có kỹ năng chuyên sâu về công nghệ hay kế toán.
+* Nỗi đau (Pain Points): Quy trình hiện tại yêu cầu họ giữ lại hóa đơn giấy, cuối tháng tập hợp về văn phòng để làm thủ tục thanh toán (claim expense). Việc làm mất hóa đơn giấy hoặc hóa đơn bị mờ, rách là rủi ro thường trực.
+* Yêu cầu hệ thống:
+   * Tính tiện lợi: Cần một công cụ "chụp và quên" (capture and forget). Không muốn cài đặt ứng dụng nặng nề qua App Store/Google Play. PWA là giải pháp lý tưởng.5
+   * Hỗ trợ chụp ảnh thông minh: Hệ thống phải tự động căn chỉnh (auto-crop), khử nghiêng (deskew) và tăng cường độ nét để đảm bảo ảnh gửi đi có chất lượng tốt nhất, giảm thiểu việc bị kế toán trả lại hồ sơ do ảnh mờ.
+
+
+2.1.2. Kế toán viên (The Accountant/Verifier)
+
+
+Đây là nhóm người dùng kiểm soát chất lượng và tính hợp pháp của dữ liệu.
+* Bối cảnh: Làm việc tại văn phòng trên máy tính để bàn (Desktop). Họ chịu áp lực về độ chính xác số liệu và thời hạn báo cáo thuế.
+* Nỗi đau: Phải nhập lại thông tin từ ảnh vào Excel/ERP. Mất thời gian đối chiếu giữa ảnh và số liệu nhập. Khó khăn trong việc phát hiện hóa đơn trùng lặp hoặc mã số thuế không hợp lệ.
+* Yêu cầu hệ thống:
+   * Tự động hóa tối đa: OCR phải điền sẵn >90% thông tin.
+   * Giao diện đối soát hiệu quả: Cần giao diện Side-by-Side (Ảnh bên trái - Form dữ liệu bên phải) để dễ dàng kiểm tra.
+   * Cảnh báo thông minh: Hệ thống phải đánh dấu (highlight) các trường có độ tin cậy thấp (low confidence) hoặc vi phạm quy tắc logic (ví dụ: Tổng tiền ≠ Thành tiền + Thuế).
+
+
+2.1.3. Quản trị viên Hệ thống (System Administrator)
+
+
+* Nhu cầu: Hệ thống ổn định, dễ bảo trì, chi phí vận hành (TCO) thấp. Bảo mật dữ liệu tài chính là ưu tiên hàng đầu.
+
+
+2.2. Đặc thù Dữ liệu Hóa đơn Việt Nam
+
+
+Hóa đơn Việt Nam có độ phức tạp cao so với các nước phương Tây do sự đa dạng về hình thức và quy định pháp lý chặt chẽ.
+* Cấu trúc dữ liệu:
+   * Header: Thông tin người bán (Tên, Đia chỉ, MST), Người mua, Số hóa đơn, Ký hiệu, Ngày lập. Đặc biệt, Mẫu số ký hiệu (ví dụ: 1K25DAA) theo Thông tư 78 có quy tắc đặt tên cụ thể cần validation.6
+   * Body (Line Items): Bảng chi tiết hàng hóa dịch vụ. Đây là phần khó nhất vì độ dài biến thiên, có thể trải dài nhiều trang, các cột có thể bị lệch hoặc dính vào nhau.
+   * Footer: Tổng tiền trước thuế, Thuế suất, Tiền thuế, Tổng thanh toán, Chữ ký số.
+* Thách thức về Ngôn ngữ: Tiếng Việt có dấu (tone marks) rất nhỏ và dễ bị nhầm lẫn trong ảnh chất lượng thấp (ví dụ: "tiền" vs "tiến", "thuế" vs "thué"). Các mô hình OCR không được huấn luyện riêng cho tiếng Việt thường thất bại nặng nề tại đây.8
+
+
+2.3. Ma trận Yêu cầu Chức năng (Functional Requirements Matrix)
+
+
+ID
+	Nhóm Chức năng
+	Mô tả Chi tiết
+	Mức độ Ưu tiên
+	Ghi chú Kỹ thuật
+	FR-01
+	Thu thập Ảnh (Capture)
+	Người dùng chụp ảnh qua Camera trên PWA. Hỗ trợ upload file PDF/Image từ thư viện.
+	Critical
+	Sử dụng MediaDevices API và thư viện xử lý ảnh Client-side.
+	FR-02
+	Tiền xử lý Ảnh (Pre-processing)
+	Tự động phát hiện biên dạng (Edge Detection), cắt bỏ nền thừa (Cropping), xoay ảnh (Rotation), khử nhiễu (Denoising).
+	High
+	Thực hiện tại Client để giảm tải Server và băng thông.
+	FR-03
+	OCR Tiếng Việt
+	Nhận dạng văn bản tiếng Việt chính xác >95% cho chữ in. Hỗ trợ cả font chữ thường và chữ in kim (dot-matrix).
+	Critical
+	PaddleOCR (PP-OCRv4) là ứng cử viên hàng đầu.
+	FR-04
+	Trích xuất Thông tin (IE)
+	Trích xuất các trường Key-Value (KV) và Bảng (Table). Tự động map các nhãn đa dạng (e.g., "Thành tiền", "Cộng tiền hàng") về một schema chuẩn.
+	Critical
+	Sử dụng LLM (Llama 3/Qwen) cho Semantic Extraction.
+	FR-05
+	Chuẩn hóa Dữ liệu
+	Chuẩn hóa ngày tháng về YYYY-MM-DD. Chuẩn hóa số tiền (loại bỏ dấu phẩy/chấm). Validate MST (10 hoặc 13 số).
+	High
+	Kết hợp Regex và Logic code.
+	FR-06
+	Lưu trữ & Quản lý
+	Lưu ảnh gốc và dữ liệu JSON. Quản lý trạng thái xử lý (Pending, Processing, Completed, Failed).
+	High
+	MinIO (Ảnh) + PostgreSQL (Data).
+	FR-07
+	Dashboard Đối soát
+	Giao diện Web Admin cho phép tìm kiếm, xem chi tiết, sửa lỗi OCR thủ công và Export dữ liệu (Excel/API).
+	High
+	Sử dụng React Admin Framework (Refine/React-Admin).
+	
+
+2.4. Yêu cầu Phi Chức năng (Non-Functional Requirements)
+
+
+1. Hiệu năng (Performance):
+   * Thời gian phản hồi API Upload: < 2 giây.
+   * Thời gian xử lý OCR + AI (End-to-end latency): < 10 giây/trang (trên hạ tầng có GPU) hoặc < 30 giây (trên CPU). Đây là yếu tố then chốt để đảm bảo trải nghiệm người dùng không bị gián đoạn quá lâu.
+2. Khả năng mở rộng (Scalability):
+   * Hệ thống phải chịu tải được khi số lượng hóa đơn tăng đột biến vào cuối tháng (thời điểm chốt sổ kế toán). Kiến trúc cần hỗ trợ cơ chế Hàng đợi (Queue-based) để không làm treo server.
+3. Bảo mật (Security):
+   * Dữ liệu truyền tải phải được mã hóa (TLS 1.2+).
+   * Ảnh hóa đơn chứa thông tin nhạy cảm của doanh nghiệp, cần được lưu trữ private, chỉ truy cập qua Presigned URL có thời hạn.
+4. Tính khả dụng (Availability):
+   * PWA phải hỗ trợ chế độ Offline-first: Cho phép chụp và lưu tạm trên thiết bị khi mất mạng, tự động đồng bộ khi có mạng lại.5
+________________
+
+
+3. Lựa chọn Công nghệ và Stack (Technology Stack Selection)
+
+
+Dựa trên yêu cầu "hiệu quả nhất" và ưu tiên "open source", phần này phân tích và lựa chọn các công nghệ phù hợp nhất cho từng tầng của hệ thống.
+
+
+3.1. Phân hệ Frontend: PWA Framework
+
+
+Yêu cầu là người dùng sử dụng Web PWA để chụp ảnh.
+* Framework: React.js kết hợp với Vite.
+   * Lý do: React có hệ sinh thái lớn nhất, Vite giúp build tool cực nhanh.
+   * PWA Support: Sử dụng plugin vite-plugin-pwa. Đây là giải pháp tiêu chuẩn để tích hợp Service Workers, Manifest file, và khả năng cài đặt lên màn hình chính (Add to Home Screen) một cách dễ dàng.5
+* Camera & Xử lý ảnh:
+   * Thay vì chỉ dùng thẻ <input type="file"> đơn giản, ta cần trải nghiệm chụp ảnh như native app (có khung căn chỉnh).
+   * Thư viện: jscanify (dựa trên OpenCV.js).
+   * Phân tích: jscanify là một wrapper mã nguồn mở tuyệt vời cho OpenCV.js, chuyên dụng cho việc phát hiện tài liệu (document detection) và biến đổi phối cảnh (perspective transform) ngay trên trình duyệt.10
+   * Lợi ích: Việc xử lý ảnh tại client (Edge Processing) giúp giảm dung lượng ảnh upload (do đã cắt bỏ nền thừa), giảm tải CPU cho server, và tăng độ chính xác OCR lên đáng kể.
+
+
+3.2. Phân hệ Backend: API & Orchestration
+
+
+* Ngôn ngữ: Python. Đây là ngôn ngữ thống trị trong mảng AI/OCR, giúp việc tích hợp model dễ dàng.
+* Web Framework: FastAPI.
+   * Lý do: Hiệu năng cao (dựa trên Starlette/ASGI), hỗ trợ bất đồng bộ (async/await) rất tốt cho các tác vụ I/O bound, tự động sinh document (Swagger UI) giúp phát triển nhanh.13
+* Task Queue (Hàng đợi tác vụ): Celery với Redis.
+   * Lý do: OCR và AI Inference là các tác vụ nặng (CPU/GPU bound), không thể thực hiện trong luồng request/response của HTTP. Cần đẩy vào background job. Celery là tiêu chuẩn công nghiệp cho Python task queue, Redis đóng vai trò là Broker và Result Backend hiệu quả.15
+
+
+3.3. Phân hệ Lõi 1: OCR Engine (Trái tim của hệ thống)
+
+
+Đây là quyết định công nghệ quan trọng nhất. Cần so sánh giữa Tesseract, EasyOCR và PaddleOCR.
+Tiêu chí
+	Tesseract 5
+	EasyOCR
+	PaddleOCR (PP-OCRv4)
+	Kiến trúc
+	LSTM (Cổ điển)
+	PyTorch (Deep Learning)
+	PaddlePaddle (Deep Learning)
+	Hỗ trợ Tiếng Việt
+	Khá (cần train thêm font lạ)
+	Tốt
+	Xuất sắc (SOTA)
+	Nhận diện Bảng/Layout
+	Kém (đọc theo dòng ngang)
+	Trung bình
+	Rất tốt (PP-Structure)
+	Tốc độ (CPU)
+	Nhanh
+	Trung bình
+	Nhanh (Lightweight models)
+	Khả năng triển khai
+	Dễ (apt-get install)
+	Dễ (pip install)
+	Dễ (pip install paddleocr)
+	* Kết luận: Chọn PaddleOCR.
+   * Lý do: Các benchmark cho thấy PaddleOCR vượt trội về khả năng nhận diện tiếng Việt (đặc biệt là dấu câu) và khả năng xử lý layout phức tạp của hóa đơn nhờ module PP-Structure. Nó cũng hỗ trợ tốt việc triển khai trên CPU server (quan trọng để tối ưu chi phí) với tốc độ chấp nhận được.8
+
+
+3.4. Phân hệ Lõi 2: AI Information Extraction (KIE)
+
+
+Sau khi có "raw text" từ OCR, cần chuyển nó thành JSON có cấu trúc.
+* Phương án truyền thống: Regex hoặc Template Matching. Nhược điểm: Cứng nhắc, vỡ ngay khi mẫu hóa đơn thay đổi chút ít.
+* Phương án AI chuyên sâu: Train model LayoutLMv3 hoặc Donut.22 Nhược điểm: Cần bộ dữ liệu gán nhãn (labeled dataset) lớn (hàng ngàn hóa đơn), tốn thời gian training và fine-tuning. Không phù hợp tiêu chí "thực hiện nhanh".
+* Phương án Đề xuất: Large Language Model (LLM) với Few-Shot Prompting.
+   * Model: Qwen2.5-7B-Instruct hoặc Llama-3-8B-Instruct (phiên bản Quantized 4-bit/5-bit).
+   * Lý do: Các mô hình này có khả năng hiểu ngữ nghĩa và tuân thủ chỉ thị (instruction following) cực tốt. Chúng ta có thể đưa raw text từ OCR vào và yêu cầu model "trích xuất ngày tháng, số tiền thành JSON".
+   * Công cụ chạy: Ollama hoặc vLLM (nếu có GPU), hoặc llama.cpp-python (nếu chạy CPU). Llama 3 và Qwen2.5 hiện là các model open source tốt nhất cho tác vụ này.25
+
+
+3.5. Cơ sở dữ liệu & Lưu trữ
+
+
+* Relational DB: PostgreSQL. Sử dụng tính năng JSONB để lưu trữ kết quả trích xuất linh động, đồng thời vẫn giữ được tính ACID cho các giao dịch nghiệp vụ.29
+* Object Storage: MinIO. Giải pháp lưu trữ tương thích S3, tự host (self-hosted), hiệu năng cao để lưu trữ file ảnh hóa đơn.29
+
+
+3.6. Dashboard
+
+
+* Framework: Refine (dựa trên React).
+   * Lý do: Refine là framework chuyên dụng để xây dựng các ứng dụng CRUD, Admin Panel, Internal Tool cực nhanh. Nó linh hoạt hơn React-Admin và tích hợp tốt với Ant Design hoặc Material UI, giúp xây dựng giao diện đối soát phức tạp (custom layout) dễ dàng.30
+________________
+
+
+4. Kiến trúc Giải pháp Tối ưu (Optimal Solution Architecture - SA)
+
+
+Kiến trúc hệ thống được thiết kế theo mô hình Microservices (dạng đơn giản hóa) kết hợp Event-Driven, đảm bảo tính tách biệt giữa các thành phần (Decoupling) để dễ dàng bảo trì và mở rộng.
+
+
+4.1. Sơ đồ Luồng Dữ liệu (Data Flow Diagram)
+
+
+Quy trình xử lý một hóa đơn sẽ đi qua các bước sau:
+1. Capture & Pre-process (Client - PWA):
+   * Người dùng mở PWA, camera kích hoạt jscanify.
+   * Thuật toán tìm biên dạng (Contour Detection) chạy liên tục trên video stream.
+   * Khi người dùng chụp, Client thực hiện crop, deskew và nén ảnh (JPEG, quality 0.8).
+   * Gửi Request POST /upload kèm token xác thực tới API Gateway.
+2. Ingestion (API Server):
+   * FastAPI nhận file, validate định dạng và kích thước.
+   * Stream file trực tiếp vào MinIO để lưu trữ bền vững -> Nhận về storage_url.
+   * Tạo bản ghi trong bảng invoices với trạng thái PENDING.
+   * Đẩy một message chứa {invoice_id, storage_url} vào Redis Queue (kênh ocr_tasks).
+   * Trả về response "Upload thành công" ngay lập tức cho Client (Non-blocking).
+3. Processing (Background Workers):
+   * Celery Worker (có thể scale nhiều node) lấy task từ Redis.
+   * Bước 1 - OCR: Worker tải ảnh từ MinIO về RAM. Gọi thư viện PaddleOCR để nhận dạng. Kết quả là một danh sách text kèm tọa độ (bounding boxes).
+   * Bước 2 - AI Parsing: Worker gom toàn bộ text OCR thành một chuỗi văn bản (giữ nguyên thứ tự dòng). Worker construct một prompt gửi tới LLM (Llama 3/Qwen) đang chạy cục bộ (qua API nội bộ của Ollama/vLLM).
+      * Prompt: "Trích xuất thông tin từ hóa đơn sau thành JSON: {text_input}..."
+   * Bước 3 - Validation: Worker nhận JSON từ LLM, chạy code logic để kiểm tra (ví dụ: ngày tháng có đúng format không, tổng tiền có phải số không).
+   * Bước 4 - Persist: Cập nhật kết quả JSON vào Database, chuyển trạng thái invoices thành REVIEW_NEEDED (nếu confidence thấp) hoặc COMPLETED.
+4. Verification (Dashboard):
+   * Kế toán truy cập Dashboard (Refine).
+   * Dashboard gọi API lấy danh sách hóa đơn.
+   * Khi xem chi tiết, Dashboard hiển thị ảnh từ MinIO (qua presigned URL) và form dữ liệu từ Postgres.
+   * Kế toán sửa đổi và bấm "Duyệt" -> Save vào Database chính thức.
+
+
+4.2. Chi tiết Thiết kế Hạ tầng (Infrastructure Design)
+
+
+Để triển khai nhanh và dễ quản lý, toàn bộ hệ thống được đóng gói bằng Docker Containers và điều phối bởi Docker Compose (cho môi trường nhỏ/vừa) hoặc Kubernetes (cho môi trường lớn).
+Cấu trúc Container:
+* frontend-container: Nginx serving React PWA static build.
+* api-container: FastAPI (Uvicorn).
+* worker-container: Celery Worker (Cài đặt PaddleOCR & PyTorch).
+* llm-service: Ollama hoặc vLLM container (Chạy độc lập để quản lý resource GPU/CPU riêng).
+* db: PostgreSQL 15.
+* redis: Redis 7.
+* minio: MinIO Server.
+Chiến lược Scaling:
+* Horizontal Scaling: Khi lượng hóa đơn tăng, chỉ cần tăng số lượng worker-container. Các container này đều lắng nghe cùng một Redis Queue, tự động chia tải.
+* Resource Isolation: Tách riêng llm-service ra server có GPU nếu cần tăng tốc độ AI Inference.
+________________
+
+
+5. Triển khai Chi tiết: Phân hệ AI và OCR (The AI Core)
+
+
+Đây là phần phức tạp nhất và quyết định thành bại của dự án.
+
+
+5.1. Cấu hình PaddleOCR cho Hóa đơn Việt Nam
+
+
+Sử dụng thư viện paddleocr bản 2.7+ (hỗ trợ PP-OCRv4).
+Quy trình xử lý OCR:
+1. Text Detection (DBNet): Phát hiện vùng chứa chữ. Cần cấu hình tham số det_limit_side_len đủ lớn (ví dụ: 1280 hoặc 1960) vì hóa đơn thường có độ phân giải cao và chữ nhỏ. Nếu để mặc định (960), chữ nhỏ sẽ bị mất.21
+2. Orientation Classifier: Xác định xem ảnh có bị ngược 180 độ hoặc nghiêng 90 độ không để xoay lại.
+3. Text Recognition (SVTR): Nhận dạng chữ. Sử dụng model vietnamese_mobile_v2.0 (nhanh) hoặc vietnamese_server_v2.0 (chính xác). Với server backend, nên ưu tiên model Server để đạt độ chính xác cao nhất.
+Xử lý Table (Bảng hàng hóa):
+Sử dụng PP-Structure (một module của PaddleOCR).
+* Module này phân tích layout, nhận diện các ô của bảng (cells), và trả về cấu trúc HTML <table>...</table>.
+* Điều này cực kỳ hữu ích cho phần "Danh sách mặt hàng", giải quyết bài toán các cột bị dính vào nhau mà OCR thông thường hay gặp lỗi khi đọc theo dòng (line-by-line).18
+
+
+5.2. Prompt Engineering với LLM (Llama 3 / Qwen)
+
+
+Thay vì viết hàng trăm dòng code Regex để bắt lỗi từng trường hợp (ví dụ: Ngày 01/01/2024, 01-01-2024, 01 tháng 01 năm 24...), ta dùng LLM để "đọc hiểu".
+Mô hình lựa chọn: Qwen2.5-7B-Instruct (hoặc phiên bản Quantized GGUF 4-bit của nó để chạy nhẹ trên CPU). Qwen hiện tại hỗ trợ tiếng Việt và khả năng xử lý tài liệu (Document Understanding) tốt hơn Llama 3 gốc.18
+Chiến lược Prompting (Zero-shot Chain-of-Thought):
+Cần thiết kế prompt chặt chẽ để đảm bảo output luôn là JSON hợp lệ.
+System Prompt:
+"Bạn là một trợ lý AI chuyên xử lý dữ liệu kế toán Việt Nam. Nhiệm vụ của bạn là trích xuất thông tin từ văn bản OCR của một hóa đơn và trả về kết quả dưới dạng JSON chuẩn.
+Chỉ trả về JSON, không kèm lời dẫn hay giải thích.
+Nếu một trường không có thông tin, hãy để giá trị là null.
+Cấu trúc JSON bắt buộc:
+
+
+JSON
+
+
+
+
+{
+ "invoice_serial": "Ký hiệu mẫu số và ký hiệu hóa đơn (VD: 1K25DAA)",
+ "invoice_number": "Số hóa đơn (VD: 0012345)",
+ "date": "Ngày hóa đơn định dạng YYYY-MM-DD",
+ "seller": {
+   "name": "Tên người bán",
+   "tax_id": "Mã số thuế người bán (chỉ lấy số)",
+   "address": "Địa chỉ người bán"
+ },
+ "buyer": {
+     "name": "Tên người mua",
+     "tax_id": "MST người mua"
+ },
+ "total_amount_pre_tax": "Tổng tiền trước thuế (số nguyên)",
+ "tax_amount": "Tiền thuế (số nguyên)",
+ "total_amount": "Tổng thanh toán (số nguyên)",
+ "line_items":
+}
+
+Lưu ý đặc biệt:
+1. Chuẩn hóa ngày tháng về ISO 8601 (YYYY-MM-DD). Ví dụ: 'ngày 05 tháng 10 năm 2024' -> '2024-10-05'.
+2. Loại bỏ dấu phân cách hàng nghìn (dấu chấm hoặc phẩy) trong các trường tiền tệ. Ví dụ: '10.000.000' -> 10000000.
+3. Mã số thuế phải là chuỗi số liền mạch."
+User Prompt:
+"Đây là nội dung văn bản OCR từ hóa đơn:
+```
+{raw_ocr_text_from_paddle}
+```
+Hãy thực hiện trích xuất."
+Việc sử dụng prompt chi tiết như trên giúp giảm thiểu ảo giác (hallucination) của LLM và đảm bảo dữ liệu đầu ra có thể parse trực tiếp vào Database.28
+
+
+5.3. Hậu xử lý (Post-processing & Validation)
+
+
+Dù LLM thông minh, ta vẫn cần lớp code Python để validate lần cuối:
+* Regex Check: Kiểm tra tax_id có đúng 10 hoặc 13 chữ số không. Kiểm tra date có hợp lệ không.
+* Math Check: Kiểm tra total_amount có bằng tổng các line_items cộng thuế không. Nếu sai lệch > 1% (do làm tròn), đánh dấu cờ cảnh báo warning_flag: true để kế toán kiểm tra kỹ.
+________________
+
+
+6. Triển khai Chi tiết: Phân hệ Frontend PWA
+
+
+
+
+6.1. Tích hợp Camera và Xử lý Ảnh (jscanify)
+
+
+Trong React component, việc tích hợp jscanify cần lưu ý về hiệu năng vì xử lý video stream tốn tài nguyên trình duyệt.
+Workflow kỹ thuật:
+1. Sử dụng <video> tag để hiển thị stream từ navigator.mediaDevices.getUserMedia.
+2. Sử dụng requestAnimationFrame để lấy từng frame hình ảnh.
+3. Gọi scanner.findPaperContour(cvMat) của jscanify trên mỗi frame.
+4. Vẽ một lớp <canvas> phủ lên video (overlay) để hiển thị khung xanh bao quanh hóa đơn tìm thấy.
+5. Khi người dùng nhấn chụp, gọi scanner.extractPaper(image, width, height) để lấy ra ảnh đã cắt và duỗi phẳng.10
+Lưu ý về OpenCV.js: File opencv.js khá nặng (khoảng 8-10MB). Cần cấu hình Webpack/Vite để load file này dạng asynchronous hoặc cache lại bằng Service Worker để lần sau mở app không phải tải lại.
+
+
+6.2. Giao diện Dashboard (Refine)
+
+
+Dashboard cần tối ưu cho việc nhập liệu nhanh (data entry speed).
+* Layout: Chia màn hình 50/50. Bên trái là ảnh (có tính năng Zoom/Pan bằng chuột lăn). Bên phải là Form dữ liệu.
+* Keyboard Navigation: Hỗ trợ phím tắt (Tab để chuyển trường, Ctrl+S để lưu) giúp kế toán thao tác nhanh mà không cần rời tay khỏi bàn phím.
+* Highlighting: Các trường dữ liệu mà OCR/LLM không chắc chắn (confidence score thấp) nên được tô viền đỏ hoặc vàng.
+________________
+
+
+7. Phương án Triển khai & Vận hành (Deployment & Operations)
+
+
+
+
+7.1. Cấu hình Docker Compose
+
+
+Tập tin docker-compose.yml mẫu cho môi trường Production (Single Node):
+
+
+YAML
+
+
+
+
+version: '3.8'
+
+services:
+ # Database
+ db:
+   image: postgres:15-alpine
+   volumes:
+     - pg_data:/var/lib/postgresql/data
+   environment:
+     POSTGRES_DB: invoice_app
+     POSTGRES_USER: admin
+     POSTGRES_PASSWORD: secure_password
+
+ # Message Broker
+ redis:
+   image: redis:7-alpine
+   command: redis-server --save 60 1 --loglevel warning
+
+ # Object Storage
+ minio:
+   image: minio/minio
+   command: server /data --console-address ":9001"
+   volumes:
+     - minio_data:/data
+   environment:
+     MINIO_ROOT_USER: minioadmin
+     MINIO_ROOT_PASSWORD: minio_password
+
+ # Backend API
+ api:
+   build:./backend
+   command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+   depends_on: [db, redis]
+   environment:
+     CELERY_BROKER_URL: redis://redis:6379/0
+
+ # AI Worker (Heavy Lifting)
+ worker:
+   build:./backend
+   command: celery -A app.worker worker --loglevel=info --concurrency=2
+   deploy:
+     resources:
+       limits:
+         memory: 8G # Giới hạn RAM để không crash server
+   environment:
+     OLLAMA_HOST: http://llm-service:11434
+
+ # LLM Service (Optional separate container for GPU isolation)
+ llm-service:
+   image: ollama/ollama:latest
+   volumes:
+     - ollama_data:/root/.ollama
+   deploy:
+     resources:
+       reservations:
+         devices:
+           - driver: nvidia
+             count: 1
+             capabilities: [gpu]
+
+ # Frontend
+ frontend:
+   build:./frontend
+   ports: ["80:80"]
+
+volumes:
+ pg_data:
+ minio_data:
+ ollama_data:
+
+
+
+7.2. Yêu cầu Phần cứng (Sizing)
+
+
+Để hệ thống hoạt động mượt mà với tốc độ xử lý kỳ vọng (<10s/hóa đơn):
+* CPU-Only Server (Tiết kiệm):
+   * CPU: 8 Cores (Ưu tiên xung nhịp cao > 3.0GHz để chạy OCR nhanh).
+   * RAM: 32GB (16GB cho LLM Quantized + 8GB cho hệ thống + 8GB Cache).
+   * Disk: 500GB NVMe SSD.
+   * Hiệu năng: ~15-20s/hóa đơn. Chỉ phù hợp tải thấp.
+* GPU Server (Tối ưu - Khuyên dùng):
+   * CPU: 4-8 Cores.
+   * RAM: 32GB.
+   * GPU: NVIDIA T4 (16GB VRAM) hoặc RTX 3060/4060 (12GB VRAM).
+   * Hiệu năng: ~3-5s/hóa đơn. Xử lý song song tốt.
+   * Lưu ý: PaddleOCR và Qwen/Llama đều được hưởng lợi cực lớn từ GPU.33
+
+
+7.3. Bảo mật & Sao lưu
+
+
+* Backup: Thiết lập Cron job chạy pg_dump mỗi ngày để sao lưu dữ liệu SQL và mc mirror để sao lưu dữ liệu ảnh MinIO sang một storage server khác hoặc Cloud S3 (ví dụ AWS S3 Glacier để tiết kiệm chi phí).
+* Access Control: Không public cổng 9000 (MinIO) hay 5432 (Postgres) ra internet. Chỉ mở cổng 80/443 của Nginx Frontend và API Gateway.
+________________
+
+
+8. Kết luận và Khuyến nghị
+
+
+Giải pháp tổng thể được trình bày trong báo cáo này đáp ứng đầy đủ các yêu cầu khắt khe về một hệ thống OCR hóa đơn hiện đại:
+1. Tính khả thi cao: Dựa trên các công nghệ Open Source đã được kiểm chứng (PaddleOCR, FastAPI, React).
+2. Tối ưu chi phí: Không phụ thuộc vào các API tính phí đắt đỏ như Google Vision hay Amazon Textract.
+3. Khả năng mở rộng: Kiến trúc Microservices Async cho phép dễ dàng nâng cấp khi lượng người dùng tăng.
+Khuyến nghị thực hiện:
+* Giai đoạn 1 (MVP - 2 tuần): Tập trung xây dựng luồng Backend (API + OCR + LLM) và giao diện Admin (Refine). Bỏ qua PWA phức tạp, cho phép upload ảnh thường trước.
+* Giai đoạn 2 (PWA - 2 tuần): Phát triển tính năng chụp ảnh thông minh với jscanify để nâng cao chất lượng đầu vào.
+* Giai đoạn 3 (Optimization): Fine-tune lại Prompt cho LLM dựa trên các sai sót thực tế phát sinh trong quá trình vận hành MVP.
+Với kiến trúc này, doanh nghiệp có thể tự chủ hoàn toàn công nghệ, dữ liệu và quy trình, tạo nền tảng vững chắc cho quá trình chuyển đổi số toàn diện khối tài chính - kế toán.
+Nguồn trích dẫn
+1. Hướng Dẫn Về Hoá đơn điện Tử File XML - Bizzi, truy cập vào tháng 12 1, 2025, https://bizzi.vn/huong-dan-ve-hoa-don-dien-tu-file-xml/
+2. E-invoicing compliance in Vietnam - Pagero, truy cập vào tháng 12 1, 2025, https://www.pagero.com/compliance/regulatory-updates/vietnam
+3. Multi-Modal Vision vs. Text-Based Parsing: Benchmarking LLM Strategies for Invoice Processing - arXiv, truy cập vào tháng 12 1, 2025, https://arxiv.org/html/2509.04469v1
+4. New Circular guiding the Tax admin law 2019 and Decree 123/2020 on invoices - PwC, truy cập vào tháng 12 1, 2025, https://www.pwc.com/vn/en/publications/2021/211008-pwc-vietnam-newsbrief-tax-admin-law.pdf
+5. How to build a Progressive Web App (PWA) Document Scanner - Scanbot SDK, truy cập vào tháng 12 1, 2025, https://scanbot.io/techblog/how-to-build-a-progressive-web-app-pwa-document-scanner/
+6. Quy định về ký hiệu mẫu số, ký hiệu hóa đơn điện tử từ ngày 01/6/2025 theo Thông tư 32/2025/TT-BTC - E-invoice, truy cập vào tháng 12 1, 2025, https://einvoice.vn/tin-tuc/quy-dinh-ve-ky-hieu-mau-so-ky-hieu-hoa-don-dien-tu-tu-ngay-01-6-2025-theo-thong-tu-32-2025-tt-btc
+7. Giải mã mẫu số & ký hiệu hóa đơn điện tử theo quy định mới nhất - Sapo, truy cập vào tháng 12 1, 2025, https://www.sapo.vn/blog/mau-so-ky-hieu-hoa-don-dien-tu
+8. PaddleOCR vs Tesseract: Which is the best open source OCR? - Koncile, truy cập vào tháng 12 1, 2025, https://www.koncile.ai/en/ressources/paddleocr-analyse-avantages-alternatives-open-source
+9. PaddleOCR-VL: Boosting Multilingual Document Parsing via a 0.9B Ultra-Compact Vision-Language Model - arXiv, truy cập vào tháng 12 1, 2025, https://arxiv.org/html/2510.14528v2
+10. jscanify - Javascript mobile document scanner, truy cập vào tháng 12 1, 2025, https://colonelparrot.github.io/jscanify/
+11. puffinsoft/jscanify: The Javascript document scanning library. - GitHub, truy cập vào tháng 12 1, 2025, https://github.com/puffinsoft/jscanify
+12. How to make a mobile document scanner with just Javascript - DEV Community, truy cập vào tháng 12 1, 2025, https://dev.to/colonelparrot/how-to-make-a-mobile-document-scanner-with-just-javascript-4ihc
+13. A full stack repo implementing a FastAPI/Redis/Celery async queues backend with a React management frontend : r/learnpython - Reddit, truy cập vào tháng 12 1, 2025, https://www.reddit.com/r/learnpython/comments/1m699s9/a_full_stack_repo_implementing_a/
+14. alperencubuk/fastapi-celery-redis-postgres-docker-rest-api - GitHub, truy cập vào tháng 12 1, 2025, https://github.com/alperencubuk/fastapi-celery-redis-postgres-docker-rest-api
+15. Implementing Task Queues in Python Using Celery and Redis — Scalable Background Jobs, truy cập vào tháng 12 1, 2025, https://blog.naveenpn.com/implementing-task-queues-in-python-using-celery-and-redis-scalable-background-jobs
+16. Asynchronous Tasks With Django and Celery - Real Python, truy cập vào tháng 12 1, 2025, https://realpython.com/asynchronous-tasks-with-django-and-celery/
+17. Managing Asynchronous Work with Celery and Redis - DEV Community, truy cập vào tháng 12 1, 2025, https://dev.to/pkauati/managing-asynchronous-work-with-celery-and-redis-99b
+18. 8 Top Open-Source OCR Models Compared: A Complete Guide | Modal Blog, truy cập vào tháng 12 1, 2025, https://modal.com/blog/8-top-open-source-ocr-models-compared
+19. PaddlePaddle/PaddleOCR: Turn any PDF or image document into structured data for your AI. A powerful, lightweight OCR toolkit that bridges the gap between images/PDFs and LLMs. Supports 100+ languages. - GitHub, truy cập vào tháng 12 1, 2025, https://github.com/PaddlePaddle/PaddleOCR
+20. High-Performance Inference - PaddleOCR Documentation, truy cập vào tháng 12 1, 2025, http://www.paddleocr.ai/main/en/version3.x/deployment/high_performance_inference.html
+21. Benchmark - PaddleOCR Documentation, truy cập vào tháng 12 1, 2025, http://www.paddleocr.ai/main/en/version2.x/legacy/benchmark.html
+22. Yashsonaar/LayoutLMv3-Fine-Tuning: Welcome to the LayoutLMv3 Fine-Tuning project! This project focuses on extracting structured data from invoices and PDFs using LayoutLMv3, PaddleOCR, and Label Studio. The system extracts key fields like invoice number, date, vendor GSTIN, PAN, product description, rate, quantity, - GitHub, truy cập vào tháng 12 1, 2025, https://github.com/Yashsonaar/LayoutLMv3-Fine-Tuning
+23. scharnot/donut-invoices · Hugging Face, truy cập vào tháng 12 1, 2025, https://huggingface.co/scharnot/donut-invoices
+24. Fine-Tuning OCR-Free Donut Model for Invoice Recognition ​ - Ubiai, truy cập vào tháng 12 1, 2025, https://ubiai.tools/fine-tuning-ocr-free-donut-model-for-invoice-recognition/
+25. Transforming Invoice Data into JSON: Local LLM with LlamaIndex & Pydantic - YouTube, truy cập vào tháng 12 1, 2025, https://www.youtube.com/watch?v=VKeYaIEk82s
+26. OCR + LLM for Invoice Extraction : r/LocalLLaMA - Reddit, truy cập vào tháng 12 1, 2025, https://www.reddit.com/r/LocalLLaMA/comments/1jcm5p2/ocr_llm_for_invoice_extraction/
+27. Run LLama-3.1 8B Instruct Quantized Model on CPU | by Muhammad Faizan | Medium, truy cập vào tháng 12 1, 2025, https://medium.com/@muhammadfaizan001/run-llama-3-1-8b-instruct-quantized-model-on-cpu-d8c90dcfae52
+28. Invoice Information Extraction: Methods and Performance Evaluation - arXiv, truy cập vào tháng 12 1, 2025, https://arxiv.org/html/2510.15727v2
+29. Dockerizing Celery and FastAPI - TestDriven.io, truy cập vào tháng 12 1, 2025, https://testdriven.io/courses/fastapi-celery/docker/
+30. React-Admin vs Refine: Feature Comparison - Marmelab, truy cập vào tháng 12 1, 2025, https://marmelab.com/blog/2023/07/04/react-admin-vs-refine.html
+31. refine vs React-Admin Which is Better for Your Project?, truy cập vào tháng 12 1, 2025, https://refine.dev/blog/refine-vs-react-admin/
+32. Automating Invoice Data Extraction: OCR vs LLMs Explained | by RaftLabs | Medium, truy cập vào tháng 12 1, 2025, https://raftlabs.medium.com/automating-invoice-data-extraction-ocr-vs-llms-explained-f75fc1596ef0
+33. Meta Llama 3 Optimized CPU Inference with Hugging Face and PyTorch, truy cập vào tháng 12 1, 2025, https://towardsdatascience.com/meta-llama-3-optimized-cpu-inference-with-hugging-face-and-pytorch-9dde2926be5c/
+34. Supercharging Llama 3.1 across NVIDIA Platforms | NVIDIA Technical Blog, truy cập vào tháng 12 1, 2025, https://developer.nvidia.com/blog/supercharging-llama-3-1-across-nvidia-platforms/
