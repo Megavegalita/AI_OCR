@@ -83,8 +83,18 @@ services:
       - MINIO_ACCESS_KEY=minioadmin
       - MINIO_SECRET_KEY=minio_password
       - OLLAMA_HOST=http://ollama:11434
+      - OCR_USE_GPU=true
     volumes:
       - ./backend:/app
+      - ./resources:/app/resources
+    # Enable GPU support for NVIDIA GPU (uncomment if using NVIDIA GPU)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
     depends_on:
       db:
         condition: service_healthy
