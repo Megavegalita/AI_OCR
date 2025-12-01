@@ -81,15 +81,23 @@ class OCRService:
         start_time = time.time()
         image_path_str = str(image_path)
 
-        # Try VietOCR first for Vietnamese
+        # Try VietOCR first for Vietnamese (simple version, no PaddleOCR dependency)
         if settings.ocr_lang == 'vi' and _check_vietocr_available():
             try:
-                from app.services.vietocr_service import VietOCRService
-                logger.info("Using VietOCR for Vietnamese text recognition")
-                result = await VietOCRService.process_image(image_path_str)
+                from app.services.vietocr_service_simple import VietOCRServiceSimple
+                logger.info("Using VietOCR (simple) for Vietnamese text recognition")
+                result = await VietOCRServiceSimple.process_image(image_path_str)
                 return result
             except Exception as e:
-                logger.warning(f"VietOCR failed, falling back to PaddleOCR: {e}")
+                logger.warning(f"VietOCR simple failed, trying hybrid approach: {e}")
+                # Try hybrid approach as fallback
+                try:
+                    from app.services.vietocr_service import VietOCRService
+                    logger.info("Using VietOCR (hybrid) for Vietnamese text recognition")
+                    result = await VietOCRService.process_image(image_path_str)
+                    return result
+                except Exception as e2:
+                    logger.warning(f"VietOCR hybrid failed, falling back to PaddleOCR: {e2}")
 
         # Fallback to PaddleOCR
         try:
