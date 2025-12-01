@@ -106,8 +106,8 @@ Phase 1 đã được hoàn thành thành công với tất cả infrastructure 
 - ✅ `docs/setup/database_setup.md` - Database setup guide
 - ✅ `docs/setup/ollama_setup.md` - Ollama setup guide
 - ✅ `docs/setup/development_environment.md` - Dev environment guide
-- ✅ `docs/planning/phase_1_verification_report.md` - Verification report
-- ✅ `docs/planning/phase_1_completion_summary.md` - This file
+- ✅ `docs/planning/phase_1_completion_summary.md` - This file (includes verification results)
+- ✅ `docs/planning/cleanup_phase_1.md` - Cleanup plan
 
 ## Git Commits
 
