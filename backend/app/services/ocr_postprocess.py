@@ -66,9 +66,20 @@ class OCRPostProcessor:
         sorted_words = sorted(cls.VIETNAMESE_WORDS.items(), key=lambda x: len(x[0]), reverse=True)
 
         for wrong, correct in sorted_words:
-            # Case-insensitive replacement
-            pattern = re.compile(re.escape(wrong), re.IGNORECASE)
-            result = pattern.sub(correct, result)
+            # Case-insensitive replacement with word boundaries where appropriate
+            # For multi-word phrases, use simple replacement
+            if " " in wrong or len(wrong) > 10:
+                # Simple replacement for phrases
+                result = result.replace(wrong, correct)
+                result = result.replace(wrong.lower(), correct)
+                result = result.replace(wrong.upper(), correct)
+            else:
+                # Word boundary replacement for single words
+                pattern = re.compile(r'\b' + re.escape(wrong) + r'\b', re.IGNORECASE)
+                result = pattern.sub(correct, result)
+                # Also try without word boundaries for cases where it's part of a larger word
+                pattern_no_boundary = re.compile(re.escape(wrong), re.IGNORECASE)
+                result = pattern_no_boundary.sub(correct, result)
 
         return result
 
@@ -129,6 +140,11 @@ class OCRPostProcessor:
             "hengop": "hẹn gặp",
             "lalquykhach": "lại quý khách",
             "hengop lalquykhach": "hẹn gặp lại quý khách",
+            "xincamon": "xin cảm ơn",
+            "xincamon,": "xin cảm ơn,",
+            "hengop lal": "hẹn gặp lại",
+            "quykhach": "quý khách",
+            "quykhach!": "quý khách!",
         }
 
         for wrong, correct in replacements.items():
