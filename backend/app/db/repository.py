@@ -191,7 +191,14 @@ class InvoiceRepository:
 
         async with pool.acquire() as conn:
             rows = await conn.fetch(query, *values)
-            return [Invoice(**dict(row)) for row in rows]
+            result = []
+            for row in rows:
+                row_dict = dict(row)
+                # Parse extracted_data from JSON string to dict
+                if row_dict.get("extracted_data") and isinstance(row_dict["extracted_data"], str):
+                    row_dict["extracted_data"] = json.loads(row_dict["extracted_data"])
+                result.append(Invoice(**row_dict))
+            return result
 
     @staticmethod
     async def approve(invoice_id: UUID, approved_by: UUID) -> Invoice | None:
