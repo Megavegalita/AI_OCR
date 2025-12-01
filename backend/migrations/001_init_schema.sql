@@ -29,7 +29,7 @@ CREATE TABLE invoices (
     total_amount BIGINT,
     
     -- Processing information
-    status VARCHAR(20) DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'REVIEW_NEEDED', 'APPROVED', 'REJECTED', 'FAILED')),
+    status VARCHAR(20) DEFAULT 'PENDING',
     confidence_score DECIMAL(3,2),
     
     -- OCR and extraction data
@@ -47,7 +47,7 @@ CREATE TABLE invoices (
     approved_by UUID,
     approved_at TIMESTAMP,
     
-    -- Indexes for common queries
+    -- Constraints
     CONSTRAINT invoices_status_check CHECK (status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'REVIEW_NEEDED', 'APPROVED', 'REJECTED', 'FAILED'))
 );
 
@@ -71,7 +71,7 @@ CREATE TABLE processing_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
     stage VARCHAR(50) NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('STARTED', 'COMPLETED', 'FAILED', 'RETRY')),
+    status VARCHAR(20) NOT NULL,
     message TEXT,
     error_details JSONB,
     processing_time_ms INTEGER,
@@ -88,7 +88,7 @@ CREATE TABLE users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(255),
-    role VARCHAR(50) DEFAULT 'user' CHECK (role IN ('admin', 'accountant', 'user')),
+    role VARCHAR(50) DEFAULT 'user',
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),

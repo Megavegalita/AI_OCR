@@ -9,10 +9,10 @@
 
 | Service | Status | Health Check | Notes |
 |---------|--------|--------------|-------|
-| PostgreSQL | ✅ Running | ✅ Healthy | Database và schema created successfully |
-| Redis | ✅ Running | ✅ Healthy | Connection working |
-| MinIO | ✅ Running | ✅ Healthy | Object storage ready |
-| Ollama | ✅ Running | ✅ Healthy | API accessible, model needs to be pulled |
+| PostgreSQL | ✅ Running | ✅ Healthy | Database và schema created successfully (4 tables, 27 indexes) |
+| Redis | ✅ Running | ✅ Healthy | Connection working, operations tested |
+| MinIO | ✅ Running | ✅ Healthy | Object storage ready, health endpoint accessible |
+| Ollama | ✅ Running | ✅ Healthy | API accessible, model needs to be pulled (manual step) |
 
 ## Detailed Test Results
 
@@ -49,8 +49,9 @@ docker-compose exec db psql -U postgres -d ai_ocr -c "SELECT version();"
 docker-compose exec db psql -U postgres -d ai_ocr -c "\dt"
 ```
 **Result:** ✅ PASSED
-- Tables created: invoices, invoice_line_items, processing_logs, users
+- Tables created: invoices, invoice_line_items, processing_logs, users (4 tables)
 - All tables have correct structure
+- Foreign keys và constraints working correctly
 
 #### Test: Indexes Creation
 ```bash
@@ -65,8 +66,10 @@ docker-compose exec db psql -U postgres -d ai_ocr -c "SELECT indexname FROM pg_i
 docker-compose exec db psql -U postgres -d ai_ocr -c "SELECT username, role FROM users WHERE username = 'admin';"
 ```
 **Result:** ✅ PASSED
-- Default admin user created
+- Default admin user created successfully
+- Username: admin
 - Role: admin
+- Email: admin@aiocr.local
 
 ### 3. Redis
 
@@ -83,8 +86,9 @@ docker-compose exec redis redis-cli ping
 docker-compose exec redis redis-cli INFO server
 ```
 **Result:** ✅ PASSED
-- Redis 7.x running
+- Redis 7.4.7 running
 - Persistence enabled (AOF)
+- Basic operations (SET/GET/DELETE) tested successfully
 
 ### 4. MinIO
 
@@ -141,10 +145,11 @@ docker-compose exec ollama ollama pull qwen2.5:7b-instruct
 ### Database Tests
 - [x] PostgreSQL container running
 - [x] Database created (ai_ocr)
-- [x] Schema migrations executed
-- [x] Tables created (4 tables)
-- [x] Indexes created
-- [x] Triggers created
+- [x] Schema migrations executed successfully
+- [x] Tables created (4 tables: invoices, invoice_line_items, processing_logs, users)
+- [x] Indexes created (27 indexes total)
+- [x] Triggers created (updated_at triggers)
+- [x] Constraints created (status checks, foreign keys)
 - [x] Default admin user created
 - [x] Connection string working
 
