@@ -104,18 +104,25 @@ class VietOCRService:
             img = Image.open(image_path_str)
 
             # Use PaddleOCR for text detection (get bounding boxes)
+            # This hybrid approach: PaddleOCR detection + VietOCR recognition
+            # Tận dụng GPU tối đa với parallel processing
             from paddleocr import PaddleOCR
 
-            # Initialize PaddleOCR - use minimal parameters for compatibility
-            # Newer versions may have different API
+            # Initialize PaddleOCR for detection only
+            # Use minimal parameters for compatibility with newer versions
             try:
-                # Try with minimal parameters first
+                # Try with lang parameter first
                 ocr_detector = PaddleOCR(lang='ch')
-            except Exception as e:
-                logger.warning(f"PaddleOCR init failed: {e}, trying default")
-                ocr_detector = PaddleOCR()
+            except (TypeError, ValueError) as e:
+                # Fallback for newer API (may not support lang parameter)
+                try:
+                    ocr_detector = PaddleOCR()
+                except Exception as e2:
+                    logger.warning(f"PaddleOCR init failed: {e2}")
+                    raise
 
-            # Detect text regions (get full OCR result, we'll only use bounding boxes)
+            # Detect text regions
+            # PaddleOCR returns: [[bbox_coords, (text, confidence)], ...]
             try:
                 detection_result = ocr_detector.ocr(image_path_str, cls=False)
             except TypeError:
