@@ -6,6 +6,7 @@ from typing import BinaryIO
 
 from app.models.ocr import BoundingBox, OCRResult, OCRTextLine
 from app.config import get_settings
+from app.services.ocr_postprocess import OCRPostProcessor
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -92,16 +93,38 @@ class OCRService:
                         full_text_parts.append(text)
 
             full_text = "\n".join(full_text_parts)
+            
+            # Post-process text to improve Vietnamese recognition
+            processed_text = OCRPostProcessor.post_process(full_text)
+            
+            # Update text lines with processed text (keep original for reference)
+            processed_lines = []
+            processed_parts = processed_text.split("\n")
+            for i, line in enumerate(text_lines):
+                if i < len(processed_parts):
+                    # Create new line with processed text
+                    processed_line = OCRTextLine(
+                        text=processed_parts[i],
+                        confidence=line.confidence,
+                        bbox=line.bbox,
+                    )
+                    processed_lines.append(processed_line)
+                else:
+                    processed_lines.append(line)
+            
             avg_confidence = sum(line.confidence for line in text_lines) / len(text_lines) if text_lines else 0.0
 
             processing_time_ms = int((time.time() - start_time) * 1000)
 
             return OCRResult(
-                text=full_text,
-                lines=text_lines,
+                text=processed_text,
+                lines=processed_lines,
                 confidence=avg_confidence,
                 processing_time_ms=processing_time_ms,
-                metadata={"image_path": image_path_str},
+                metadata={
+                    "image_path": image_path_str,
+                    "original_text": full_text,  # Keep original for reference
+                },
             )
 
         except Exception as e:
