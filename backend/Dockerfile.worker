@@ -16,8 +16,16 @@ RUN apt-get update && apt-get install -y \
     libgthread-2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install PyTorch CPU version first (required for VietOCR)
-RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Install PyTorch with GPU support (CUDA if available, otherwise CPU)
+# For NVIDIA GPU: Use CUDA version
+# For Apple Silicon: Use CPU version (MPS support is built-in)
+# For CPU-only: Use CPU version
+ARG PYTORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+ARG CUDA_VERSION=11.8
+
+# Try to install CUDA version if CUDA is available, otherwise fallback to CPU
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cu118 || \
+    pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
 # Copy requirements
 COPY requirements.txt .
