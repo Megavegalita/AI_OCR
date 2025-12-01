@@ -134,15 +134,39 @@ class VietOCRService:
 
             if detection_result and detection_result[0]:
                 # For each detected text box, use VietOCR for recognition
+                # PaddleOCR format: [[bbox_coords, (text, confidence)], ...]
+                # bbox_coords: [[x1, y1], [x2, y2], [x3, y3], [x4, y4]]
                 for line in detection_result[0]:
-                    if line:
-                        bbox_coords = line[0]  # Bounding box coordinates
-
-                        # Extract coordinates
-                        x_coords = [int(coord[0]) for coord in bbox_coords]
-                        y_coords = [int(coord[1]) for coord in bbox_coords]
-                        x1, x2 = max(0, min(x_coords)), min(img.width, max(x_coords))
-                        y1, y2 = max(0, min(y_coords)), min(img.height, max(y_coords))
+                    if line and len(line) >= 1:
+                        # Handle different PaddleOCR output formats
+                        if isinstance(line[0], list) and len(line[0]) > 0:
+                            # Standard format: bbox is list of [x, y] pairs
+                            bbox_coords = line[0]
+                            
+                            # Extract coordinates safely
+                            try:
+                                x_coords = []
+                                y_coords = []
+                                for coord in bbox_coords:
+                                    if isinstance(coord, (list, tuple)) and len(coord) >= 2:
+                                        try:
+                                            x_coords.append(float(coord[0]))
+                                            y_coords.append(float(coord[1]))
+                                        except (ValueError, TypeError):
+                                            continue
+                                
+                                if not x_coords or not y_coords:
+                                    continue
+                                    
+                                x1, x2 = max(0, int(min(x_coords))), min(img.width, int(max(x_coords)))
+                                y1, y2 = max(0, int(min(y_coords))), min(img.height, int(max(y_coords)))
+                            except (ValueError, TypeError, IndexError) as e:
+                                logger.warning(f"Failed to parse bbox coordinates: {e}, skipping")
+                                continue
+                        else:
+                            # Unexpected format, skip
+                            logger.warning(f"Unexpected bbox format: {type(line[0])}, skipping")
+                            continue
 
                         # Skip if box is too small
                         if (x2 - x1) < 10 or (y2 - y1) < 10:
