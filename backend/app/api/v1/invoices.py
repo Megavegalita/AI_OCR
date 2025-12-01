@@ -1,7 +1,7 @@
 """Invoice management endpoints."""
 
 import logging
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
@@ -53,7 +53,6 @@ async def upload_invoice(file: UploadFile = File(...)) -> InvoiceResponse:
 
     try:
         # Upload to MinIO
-        from uuid import uuid4
         object_name = f"invoices/{uuid4().hex}/{file.filename}"
         await MinIOService.upload_file_bytes(file_bytes, object_name, file.content_type)
 
