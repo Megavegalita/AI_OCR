@@ -24,7 +24,7 @@ class InvoiceBase(BaseModel):
 
     invoice_serial: str | None = None
     invoice_number: str | None = None
-    date: date | None = None
+    date: Optional[date] = None
     seller_name: str | None = None
     seller_tax_id: str | None = None
     seller_address: str | None = None
@@ -54,7 +54,7 @@ class InvoiceUpdate(BaseModel):
 
     invoice_serial: str | None = None
     invoice_number: str | None = None
-    date: date | None = None
+    date: Optional[date] = None
     seller_name: str | None = None
     seller_tax_id: str | None = None
     seller_address: str | None = None
