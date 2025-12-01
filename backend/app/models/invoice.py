@@ -67,6 +67,8 @@ class InvoiceUpdate(BaseModel):
     total_amount: Optional[int] = None
     status: Optional[str] = None
     confidence_score: Optional[Decimal] = None
+    ocr_text: Optional[str] = None
+    extracted_data: Optional[dict[str, Any]] = None
     approved_by: Optional[UUID] = None
 
 
