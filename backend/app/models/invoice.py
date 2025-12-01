@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -12,62 +12,62 @@ class InvoiceLineItem(BaseModel):
     """Invoice line item model."""
 
     name: str
-    unit: str | None = None
-    quantity: Decimal | None = None
-    unit_price: int | None = None  # Amount in VND (smallest unit)
-    amount: int | None = None  # Amount in VND (smallest unit)
-    line_number: int | None = None
+    unit: str Optional[| None] = None
+    quantity: Decimal Optional[| None] = None
+    unit_price: int Optional[| None] = None  # Amount in VND (smallest unit)
+    amount: int Optional[| None] = None  # Amount in VND (smallest unit)
+    line_number: int Optional[| None] = None
 
 
 class InvoiceBase(BaseModel):
     """Base invoice model."""
 
-    invoice_serial: str | None = None
-    invoice_number: str | None = None
+    invoice_serial: str Optional[| None] = None
+    invoice_number: str Optional[| None] = None
     date: Optional[date] = None
-    seller_name: str | None = None
-    seller_tax_id: str | None = None
-    seller_address: str | None = None
-    buyer_name: str | None = None
-    buyer_tax_id: str | None = None
-    buyer_address: str | None = None
-    total_amount_pre_tax: int | None = None  # Amount in VND
-    tax_rate: Decimal | None = None
-    tax_amount: int | None = None  # Amount in VND
-    total_amount: int | None = None  # Amount in VND
+    seller_name: str Optional[| None] = None
+    seller_tax_id: str Optional[| None] = None
+    seller_address: str Optional[| None] = None
+    buyer_name: str Optional[| None] = None
+    buyer_tax_id: str Optional[| None] = None
+    buyer_address: str Optional[| None] = None
+    total_amount_pre_tax: int Optional[| None] = None  # Amount in VND
+    tax_rate: Decimal Optional[| None] = None
+    tax_amount: int Optional[| None] = None  # Amount in VND
+    total_amount: int Optional[| None] = None  # Amount in VND
     status: str = "PENDING"
-    confidence_score: Decimal | None = None
-    ocr_text: str | None = None
-    extracted_data: dict[str, Any] | None = None
-    image_url: str | None = None
-    image_path: str | None = None
+    confidence_score: Decimal Optional[| None] = None
+    ocr_text: str Optional[| None] = None
+    extracted_data: dict[str, Any] Optional[| None] = None
+    image_url: str Optional[| None] = None
+    image_path: str Optional[| None] = None
 
 
 class InvoiceCreate(InvoiceBase):
     """Invoice creation model."""
 
-    created_by: UUID | None = None
+    created_by: UUID Optional[| None] = None
 
 
 class InvoiceUpdate(BaseModel):
     """Invoice update model."""
 
-    invoice_serial: str | None = None
-    invoice_number: str | None = None
+    invoice_serial: str Optional[| None] = None
+    invoice_number: str Optional[| None] = None
     date: Optional[date] = None
-    seller_name: str | None = None
-    seller_tax_id: str | None = None
-    seller_address: str | None = None
-    buyer_name: str | None = None
-    buyer_tax_id: str | None = None
-    buyer_address: str | None = None
-    total_amount_pre_tax: int | None = None
-    tax_rate: Decimal | None = None
-    tax_amount: int | None = None
-    total_amount: int | None = None
-    status: str | None = None
-    confidence_score: Decimal | None = None
-    approved_by: UUID | None = None
+    seller_name: str Optional[| None] = None
+    seller_tax_id: str Optional[| None] = None
+    seller_address: str Optional[| None] = None
+    buyer_name: str Optional[| None] = None
+    buyer_tax_id: str Optional[| None] = None
+    buyer_address: str Optional[| None] = None
+    total_amount_pre_tax: int Optional[| None] = None
+    tax_rate: Decimal Optional[| None] = None
+    tax_amount: int Optional[| None] = None
+    total_amount: int Optional[| None] = None
+    status: str Optional[| None] = None
+    confidence_score: Decimal Optional[| None] = None
+    approved_by: UUID Optional[| None] = None
 
 
 class Invoice(InvoiceBase):
@@ -76,9 +76,9 @@ class Invoice(InvoiceBase):
     id: UUID
     created_at: datetime
     updated_at: datetime
-    created_by: UUID | None = None
-    approved_by: UUID | None = None
-    approved_at: datetime | None = None
+    created_by: UUID Optional[| None] = None
+    approved_by: UUID Optional[| None] = None
+    approved_at: datetime Optional[| None] = None
 
     @field_validator("status")
     @classmethod
