@@ -5,10 +5,13 @@ from typing import Any
 
 from celery.result import AsyncResult
 from celery.states import FAILURE, PENDING, RETRY, REVOKED, STARTED, SUCCESS
+from minio import Minio
 
+from app.config import get_settings
 from app.worker.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+settings = get_settings()
 
 
 def get_task_status(task_id: str) -> dict[str, Any]:
@@ -148,4 +151,14 @@ def get_worker_status() -> dict[str, Any]:
             "total_workers": 0,
             "online_workers": 0,
         }
+
+
+def get_minio_client_sync() -> Minio:
+    """Get a synchronous MinIO client instance for worker tasks."""
+    return Minio(
+        endpoint=settings.minio_endpoint,
+        access_key=settings.minio_access_key,
+        secret_key=settings.minio_secret_key,
+        secure=settings.minio_secure,
+    )
 

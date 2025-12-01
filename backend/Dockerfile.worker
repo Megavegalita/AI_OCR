@@ -7,6 +7,16 @@ RUN apt-get update && apt-get install -y \
     gcc \
     g++ \
     libpq-dev \
+    # Required for opencv-python and PaddleOCR
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    # Additional dependencies for image processing
+    libgthread-2.0-0 \
+    # Clean up
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements
