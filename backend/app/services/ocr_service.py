@@ -44,13 +44,22 @@ def _get_paddleocr():
                 lang = 'ch'
                 logger.info("Using Chinese model for Vietnamese OCR (fallback)")
 
-            _paddleocr_instance = PaddleOCR(
-                use_angle_cls=settings.ocr_use_angle_cls,
-                lang=lang,
-                use_gpu=settings.ocr_use_gpu,
-                det_limit_side_len=settings.ocr_det_limit_side_len,
-                show_log=False,
-            )
+            # Initialize with minimal parameters for compatibility
+            # Newer PaddleOCR versions may not support all parameters
+            try:
+                _paddleocr_instance = PaddleOCR(
+                    use_angle_cls=settings.ocr_use_angle_cls,
+                    lang=lang,
+                    use_gpu=settings.ocr_use_gpu,
+                    det_limit_side_len=settings.ocr_det_limit_side_len,
+                )
+            except (TypeError, ValueError) as e:
+                # Fallback: try with minimal parameters
+                logger.warning(f"PaddleOCR init with full params failed: {e}, trying minimal")
+                try:
+                    _paddleocr_instance = PaddleOCR(lang=lang)
+                except (TypeError, ValueError):
+                    _paddleocr_instance = PaddleOCR()
             logger.info(f"PaddleOCR initialized successfully with lang={lang}")
         except ImportError:
             logger.error("PaddleOCR not installed. Please install it: pip install paddleocr")

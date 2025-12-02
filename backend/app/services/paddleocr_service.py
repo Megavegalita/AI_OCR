@@ -25,11 +25,12 @@ def _get_paddleocr():
             lang = 'ch' if settings.ocr_lang == 'vi' else settings.ocr_lang
             
             # Initialize with minimal parameters for compatibility
+            # Newer PaddleOCR versions don't support show_log parameter
             try:
-                _paddleocr_instance = PaddleOCR(lang=lang, show_log=False)
+                _paddleocr_instance = PaddleOCR(lang=lang)
             except (TypeError, ValueError):
-                # Fallback for newer API
-                _paddleocr_instance = PaddleOCR(show_log=False)
+                # Fallback for newer API (no lang parameter)
+                _paddleocr_instance = PaddleOCR()
             
             logger.info(f"PaddleOCR initialized with lang={lang}")
         except ImportError:
