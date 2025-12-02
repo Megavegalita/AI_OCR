@@ -1,99 +1,64 @@
-"""OCR Benchmark API endpoints."""
+"""Benchmark API endpoints."""
 
 import logging
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, UploadFile, File
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
 from app.services.benchmark_service import BenchmarkService
 
 logger = logging.getLogger(__name__)
-
-router = APIRouter(prefix="/benchmark", tags=["benchmark"])
+router = APIRouter()
 
 
 class BenchmarkRequest(BaseModel):
-    """Benchmark request model."""
+    """Request model for running benchmark."""
 
-    image_paths: Optional[List[str]] = None
-    iterations: int = 3
-    engines: Optional[List[str]] = None  # ["vietocr", "paddleocr", "hybrid"]
-
-
-class BenchmarkResult(BaseModel):
-    """Benchmark result model."""
-
-    engine: str
-    device: str
-    avg_time: float
-    min_time: float
-    max_time: float
-    std_dev: float
-    text_length: int
-    throughput: Optional[float] = None
-    sample_text: str
+    image_paths: Optional[List[str]] = Field(
+        None,
+        description="List of image paths to benchmark. If not provided, uses default test images.",
+    )
+    iterations: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+        description="Number of iterations per image",
+    )
 
 
-class BenchmarkReport(BaseModel):
-    """Benchmark report model."""
-
-    total_images: int
-    results: List[BenchmarkResult]
-    summary: dict
-    recommendations: List[str]
-
-
-@router.post("/run", response_model=BenchmarkReport)
-async def run_benchmark(
-    request: BenchmarkRequest,
-    file: Optional[UploadFile] = File(None),
-):
+@router.post("/run")
+async def run_benchmark(request: BenchmarkRequest):
     """
-    Run OCR benchmark comparison.
-
+    Run OCR benchmark for VietOCR Hybrid.
+    
     Args:
-        request: Benchmark configuration
-        file: Optional image file to test
-
+        request: Benchmark request with image paths and iterations
+        
     Returns:
-        BenchmarkReport với kết quả so sánh
+        Benchmark report
     """
     try:
-        # Get image paths
-        image_paths = request.image_paths or []
-        
-        # If file uploaded, add to paths
-        if file:
-            # Save uploaded file temporarily
-            upload_dir = Path("resources/benchmark")
-            upload_dir.mkdir(parents=True, exist_ok=True)
-            file_path = upload_dir / file.filename
-            with open(file_path, "wb") as f:
-                content = await file.read()
-                f.write(content)
-            image_paths.append(str(file_path))
+        # Use default test images if not provided
+        if not request.image_paths:
+            resources_dir = Path("resources/img")
+            if resources_dir.exists():
+                image_paths = [str(p) for p in resources_dir.glob("*.png")]
+                if not image_paths:
+                    image_paths = [str(p) for p in resources_dir.glob("*.jpg")]
+            else:
+                raise HTTPException(
+                    status_code=404,
+                    detail="No image paths provided and default test images not found",
+                )
+        else:
+            image_paths = request.image_paths
 
         if not image_paths:
-            # Use default test images
-            img_dir = Path("resources/img")
-            image_paths = [str(img) for img in sorted(img_dir.glob("*.png"))[:4]]
+            raise HTTPException(status_code=400, detail="No images found to benchmark")
 
-        if not image_paths:
-            raise HTTPException(
-                status_code=400,
-                detail="No images provided for benchmarking",
-            )
-
-        # Run benchmark
-        engines = request.engines or ["vietocr", "paddleocr", "hybrid"]
-        report = await BenchmarkService.run_benchmark(
-            image_paths=image_paths,
-            iterations=request.iterations,
-            engines=engines,
-        )
-
+        report = await BenchmarkService.run_benchmark(image_paths, request.iterations)
         return report
 
     except Exception as e:
@@ -101,25 +66,15 @@ async def run_benchmark(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/report", response_model=BenchmarkReport)
-async def get_last_report():
+@router.get("/report")
+async def get_benchmark_report():
     """
-    Get last benchmark report.
-
+    Get the last benchmark report.
+    
     Returns:
-        Last benchmark report
+        Last benchmark report or 404 if no report exists
     """
-    try:
-        report = await BenchmarkService.get_last_report()
-        if not report:
-            raise HTTPException(
-                status_code=404,
-                detail="No benchmark report found. Run benchmark first.",
-            )
-        return report
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to get report: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
+    report = BenchmarkService.get_last_report()
+    if not report:
+        raise HTTPException(status_code=404, detail="No benchmark report available")
+    return report

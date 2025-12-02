@@ -40,11 +40,11 @@ class Settings(BaseSettings):
     ollama_temperature: float = 0.1
     ollama_max_tokens: int = 2048
 
-    # OCR
+    # OCR - VietOCR Hybrid (PaddleOCR detection + VietOCR recognition)
     ocr_lang: str = "vi"
-    ocr_use_gpu: bool = True
-    ocr_use_angle_cls: bool = True
-    ocr_det_limit_side_len: int = 1960
+    ocr_use_gpu: bool = True  # Automatically uses GPU/MPS if available
+    ocr_use_angle_cls: bool = True  # For PaddleOCR detection
+    ocr_det_limit_side_len: int = 1960  # For PaddleOCR detection
 
     # File Upload
     max_upload_size: int = 10 * 1024 * 1024  # 10MB
