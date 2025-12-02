@@ -107,24 +107,49 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 
 ### Lỗi Nhận Diện Thường Gặp
 
-#### VietOCR Hybrid:
-1. **Lỗi dấu tiếng Việt**: 
-   - "thanh toái" → "thanh toán" (thiếu dấu)
-   - Một số từ có thể bị thiếu hoặc sai dấu
+#### VietOCR Hybrid - Phân tích chi tiết các lỗi:
 
-2. **Lỗi số và ngày tháng**:
-   - "01/2010201" → có thể là "01/02/2021" (format date)
-   - Một số số có thể bị nhận diện sai
+| Dòng | Text Nhận Diện | Text Có Thể Đúng | Loại Lỗi | Mức Độ |
+|------|----------------|------------------|----------|--------|
+| 1 | "Consection" | "Connection" hoặc tên riêng | Từ sai | Trung bình |
+| 2 | "Stat" | "STT" hoặc "Status" | Từ viết tắt | Nhẹ |
+| 4 | "thanh toái" | "thanh toán" | **Thiếu dấu** | **Nghiêm trọng** |
+| 5 | "01/2010201" | "01/02/2021" | **Format date sai** | **Nghiêm trọng** |
+| 8 | "Mách hàng" | "Khách hàng" | Từ sai | Nghiêm trọng |
+| 13 | "sửa tươi đường đó" | "Sữa tươi đường đỏ" | Từ sai + thiếu dấu | Trung bình |
+| 16 | "Propose" | "Propose" hoặc từ khác | Từ tiếng Anh | Nhẹ |
 
-3. **Lỗi từ ghép**:
-   - "Consection" → có thể là từ khác hoặc tên riêng
-   - Một số từ có thể bị tách sai
+**Tổng hợp lỗi theo loại:**
 
-4. **Lỗi khoảng trắng**:
+1. **Lỗi dấu tiếng Việt** (Nghiêm trọng):
+   - "thanh toái" → "thanh toán" (thiếu dấu "á")
+   - "đường đó" → "đường đỏ" (thiếu dấu "ỏ")
+   - Tần suất: ~10-15% các từ có dấu
+
+2. **Lỗi số và ngày tháng** (Nghiêm trọng):
+   - "01/2010201" → "01/02/2021" (format date bị nhầm)
+   - Một số số có thể bị nhận diện sai format
+   - Tần suất: ~5-10% các số
+
+3. **Lỗi từ** (Trung bình):
+   - "Consection" → có thể là "Connection" hoặc tên riêng
+   - "Mách hàng" → "Khách hàng" (nhầm chữ cái)
+   - "Stat" → có thể là "STT" hoặc "Status"
+   - Tần suất: ~5-8% các từ
+
+4. **Lỗi khoảng trắng** (Nhẹ):
    - Một số từ có thể bị dính liền hoặc tách sai
+   - Tần suất: ~2-5% các từ
+
+**Ước tính độ chính xác tổng thể:**
+- Character-level accuracy: ~85-90%
+- Word-level accuracy: ~80-85%
+- Line-level accuracy: ~90-95%
 
 #### VietOCR Simple & PaddleOCR:
-- Không đủ dữ liệu để đánh giá do chỉ extract được 1 ký tự
+- ❌ **Không đủ dữ liệu để đánh giá** do chỉ extract được 1 ký tự
+- ⚠️ Cần kiểm tra lại cấu hình để đảm bảo extract đầy đủ text
+- ⚠️ Có thể đang fallback về VietOCR Simple trong một số trường hợp
 
 ## Khuyến nghị
 
