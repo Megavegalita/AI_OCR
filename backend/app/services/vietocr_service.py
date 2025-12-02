@@ -147,7 +147,11 @@ class VietOCRService:
                         
                         # Use detection polygons (dt_polys) for cropping, fallback to rec_polys
                         detection_polys = dt_polys if dt_polys else rec_polys
-                        logger.info(f"Using PaddleOCR v2+ format: {len(detection_polys)} polygons detected")
+                        
+                        if detection_polys:
+                            logger.info(f"Using PaddleOCR v2+ format: {len(detection_polys)} polygons detected")
+                        else:
+                            logger.warning("PaddleOCR v2+ returned empty polygons")
                     else:
                         # Old format, try ocr method
                         raise AttributeError("Not new format")
@@ -172,6 +176,8 @@ class VietOCRService:
                     detection_polys = old_format_bboxes if old_format_bboxes else None
                     if detection_polys:
                         logger.info(f"Using PaddleOCR old format: {len(detection_polys)} bboxes detected")
+                    else:
+                        logger.warning("PaddleOCR old format returned empty bboxes")
 
             text_lines: list[OCRTextLine] = []
             full_text_parts: list[str] = []
@@ -191,30 +197,42 @@ class VietOCRService:
                         if hasattr(bbox_coords, 'tolist'):
                             bbox_coords = bbox_coords.tolist()
                         
-                        for coord in bbox_coords:
-                            if isinstance(coord, (list, tuple)) and len(coord) >= 2:
-                                try:
-                                    x_coords.append(float(coord[0]))
-                                    y_coords.append(float(coord[1]))
-                                except (ValueError, TypeError):
-                                    continue
+                        # Handle both list of lists and numpy array format
+                        if isinstance(bbox_coords, (list, tuple)):
+                            for coord in bbox_coords:
+                                if isinstance(coord, (list, tuple)) and len(coord) >= 2:
+                                    try:
+                                        x_coords.append(float(coord[0]))
+                                        y_coords.append(float(coord[1]))
+                                    except (ValueError, TypeError, IndexError):
+                                        continue
+                                elif isinstance(coord, (int, float)) and len(bbox_coords) >= 4:
+                                    # Handle flat list [x1, y1, x2, y2, ...]
+                                    if i % 2 == 0:
+                                        x_coords.append(float(coord))
+                                    else:
+                                        y_coords.append(float(coord))
                         
                         if not x_coords or not y_coords:
+                            logger.debug(f"Skipping bbox {i}: no valid coordinates")
                             continue
                             
                         x1, x2 = max(0, int(min(x_coords))), min(img.width, int(max(x_coords)))
                         y1, y2 = max(0, int(min(y_coords))), min(img.height, int(max(y_coords)))
-                    except (ValueError, TypeError, IndexError) as e:
-                        logger.warning(f"Failed to parse bbox coordinates: {e}, skipping")
-                        continue
-
+                        
                         # Skip if box is too small
                         if (x2 - x1) < 10 or (y2 - y1) < 10:
+                            logger.debug(f"Skipping bbox {i}: too small ({x2-x1}x{y2-y1})")
                             continue
 
                         # Crop image region
                         try:
                             cropped_img = img.crop((x1, y1, x2, y2))
+                            
+                            # Skip if cropped image is invalid
+                            if cropped_img.size[0] == 0 or cropped_img.size[1] == 0:
+                                logger.debug(f"Skipping bbox {i}: invalid crop size")
+                                continue
 
                             # Recognize with VietOCR
                             text = predictor.predict(cropped_img)
@@ -228,9 +246,16 @@ class VietOCRService:
                                 )
                                 text_lines.append(text_line)
                                 full_text_parts.append(text)
+                                logger.debug(f"Processed bbox {i}: '{text[:30]}...'")
                         except Exception as crop_error:
-                            logger.warning(f"Failed to process text region: {crop_error}")
+                            logger.warning(f"Failed to process text region {i}: {crop_error}")
                             continue
+                            
+                    except (ValueError, TypeError, IndexError, Exception) as e:
+                        logger.warning(f"Failed to parse bbox coordinates {i}: {e}, skipping")
+                        continue
+            else:
+                logger.warning("No detection polygons found from PaddleOCR")
 
             if text_lines:
                 full_text = "\n".join(full_text_parts)
