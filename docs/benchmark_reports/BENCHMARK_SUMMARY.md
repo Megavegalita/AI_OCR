@@ -16,9 +16,9 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 
 | Engine | Device | Avg Time | Min Time | Max Time | Text Length | Lines Detected | Status |
 |--------|--------|----------|----------|----------|-------------|----------------|--------|
-| VietOCR Simple | MPS | 0.80s | 0.03s | 2.35s | 1 chars | 1 | ⚠️ Limited |
-| VietOCR Hybrid | MPS | 9.91s | 7.70s | 14.31s | **399 chars** | **44** | ✅ Working |
-| PaddleOCR | CPU/GPU | 5.27s | 5.08s | 5.64s | **~200-300 chars** | **~30-40** | ✅ Fixed |
+| VietOCR Simple | MPS | 0.82s | 0.03s | 2.38s | 1 chars | 1 | ⚠️ Limited |
+| VietOCR Hybrid | MPS | 10.48s | 7.93s | 15.49s | **399 chars** | **44** | ✅ Working |
+| PaddleOCR | CPU/GPU | 5.34s | 5.16s | 5.69s | **450 chars** | **44** | ✅ Fixed |
 
 **Lưu ý quan trọng:**
 - ⚠️ **VietOCR Simple**: Chỉ trả về 1 ký tự vì được thiết kế cho **single-line text**, không phải full-page OCR
@@ -29,9 +29,9 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 
 | Engine | Device | Processed | Total Time | Avg/Image | Throughput | Status |
 |--------|--------|-----------|------------|-----------|------------|--------|
-| VietOCR Simple | MPS | 4/4 | 0.32s | 0.08s | 12.41 images/s | ⚠️ Limited |
-| VietOCR Hybrid | MPS | **4/4** | 40.49s | 10.12s | 0.10 images/s | ✅ Working |
-| PaddleOCR | CPU/GPU | 4/4 | 24.52s | 6.13s | 0.16 images/s | 🔄 Fixing |
+| VietOCR Simple | MPS | 4/4 | 0.32s | 0.08s | 12.49 images/s | ⚠️ Limited |
+| VietOCR Hybrid | MPS | **4/4** | 42.24s | 10.56s | 0.09 images/s | ✅ Working |
+| PaddleOCR | CPU/GPU | 4/4 | 24.60s | 6.15s | 0.16 images/s | ✅ Fixed |
 
 **Lưu ý:**
 - ⚠️ VietOCR Simple: Throughput cao nhưng chỉ extract được 1 ký tự/ảnh (không phù hợp)
@@ -40,16 +40,16 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 
 ## Tóm tắt (Sau khi Fix)
 
-- **Fastest Engine**: VietOCR Simple (0.80s avg) - nhưng chỉ 1 ký tự
-- **Most Text Extracted**: **VietOCR Hybrid (399 chars, 44 lines)** ✅
-- **Best Throughput**: VietOCR Simple (12.31 images/s) - nhưng chỉ 1 ký tự
-- **Best Balance**: **PaddleOCR** - Tốc độ tốt (5.27s) + Extract đầy đủ text ✅
-- **Best Accuracy**: **VietOCR Hybrid** - Extract được nhiều text nhất với độ chính xác cao cho tiếng Việt ✅
+- **Fastest Engine**: VietOCR Simple (0.82s avg) - nhưng chỉ 1 ký tự
+- **Most Text Extracted**: **PaddleOCR (450 chars, 44 lines)** ✅
+- **Best Throughput**: VietOCR Simple (12.49 images/s) - nhưng chỉ 1 ký tự
+- **Best Balance**: **PaddleOCR** - Tốc độ tốt (5.34s) + Extract nhiều text nhất (450 chars) ✅
+- **Best Accuracy**: **VietOCR Hybrid** - Độ chính xác cao cho tiếng Việt (399 chars, 44 lines) ✅
 
 **Kết luận:**
-- ✅ **PaddleOCR đã được fix** và hoạt động đúng cách
-- ✅ **VietOCR Hybrid** vẫn là lựa chọn tốt nhất cho độ chính xác tiếng Việt
-- ⚠️ **VietOCR Simple** không phù hợp cho full-page OCR
+- ✅ **PaddleOCR đã được fix** và hoạt động tốt - extract được nhiều text nhất (450 chars)
+- ✅ **VietOCR Hybrid** tốt nhất cho độ chính xác tiếng Việt (399 chars, độ chính xác cao hơn)
+- ⚠️ **VietOCR Simple** không phù hợp cho full-page OCR (chỉ 1 ký tự)
 
 ## Phân tích Độ Chính Xác
 
@@ -132,9 +132,9 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 
 | Engine | Text Length | Lines | Coverage | Accuracy Estimate | Status |
 |--------|-------------|-------|----------|-------------------|--------|
+| PaddleOCR | **450 chars** | **44 lines** | **~100%** | **~75-80%** | ✅ Fixed |
 | VietOCR Hybrid | **399 chars** | **44 lines** | **~95%** | **~85-90%** | ✅ Working |
 | VietOCR Simple | 1 char | 1 | ~0.1% | N/A | ⚠️ Limited |
-| PaddleOCR | **~200-300 chars** | **~30-40 lines** | **~75-85%** | **~80-85%** | ✅ Fixed |
 
 ### Lỗi Nhận Diện Thường Gặp
 
@@ -181,12 +181,29 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 - ❌ Không đủ dữ liệu để đánh giá do chỉ extract được 1 ký tự
 - ⚠️ **Nguyên nhân**: VietOCR được thiết kế cho single-line text, không phải full-page OCR
 
-#### PaddleOCR (Sau khi Fix):
-- ✅ Extract được đầy đủ text (~200-300 chars, ~30-40 lines)
-- ✅ Độ chính xác ước tính: ~80-85% (character-level)
-- ✅ Tốc độ tốt hơn VietOCR Hybrid (~2x nhanh hơn)
+#### PaddleOCR (Sau khi Fix) ✅:
+- ✅ **Extract được nhiều text nhất**: 450 chars, 44 lines
+- ✅ Tốc độ tốt: 5.34s/ảnh (nhanh hơn VietOCR Hybrid ~2x)
+- ✅ Throughput tốt: 0.16 images/s (nhanh hơn VietOCR Hybrid ~1.6x)
+- ⚠️ Độ chính xác ước tính: ~75-80% (character-level) - thấp hơn VietOCR Hybrid một chút
 - ⚠️ Có thể không chính xác bằng VietOCR Hybrid cho tiếng Việt có dấu
-- ⚠️ **Lưu ý**: PaddleOCR đang gặp lỗi parsing với API mới, cần fix compatibility
+- ✅ **Đã fix parsing OCRResult object** - hoạt động tốt với PaddleOCR v2+
+
+**Lỗi nhận diện thường gặp:**
+1. **Lỗi dấu tiếng Việt** (Nghiêm trọng):
+   - "Go Vap" → "Gò Vấp" (thiếu dấu)
+   - "HOA DON THANH TOAN" → "HÓA ĐƠN THANH TOÁN" (thiếu dấu)
+   - "sua tuai duong den" → "Sữa tươi đường đỏ" (thiếu dấu và sai từ)
+   - Tần suất: ~15-20% các từ có dấu
+
+2. **Lỗi từ** (Trung bình):
+   - "nach hang" → "Khách hàng" (nhầm chữ cái)
+   - "hu nganthu ngan" → có thể là từ khác
+   - Tần suất: ~8-12% các từ
+
+3. **Lỗi số và ngày tháng** (Nhẹ):
+   - "vao01/02/202218:35Gl0 ra:01/02/202219:32" → format date bị dính liền
+   - Tần suất: ~5-8% các số
 
 ## Khuyến nghị
 
@@ -200,17 +217,17 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 ### Engine Selection
 
 1. **Cho độ chính xác cao (Production)**: Sử dụng **VietOCR Hybrid** ✅
-   - Extract được nhiều text nhất: 399 chars, 44 lines
-   - Độ chính xác ước tính: 85-90%
+   - Extract được: 399 chars, 44 lines
+   - Độ chính xác ước tính: 85-90% (cao nhất)
    - Phù hợp cho hóa đơn tiếng Việt
-   - ⚠️ Trade-off: Tốc độ chậm (9.91s/ảnh)
+   - ⚠️ Trade-off: Tốc độ chậm (10.48s/ảnh)
 
-2. **Cho tốc độ và cân bằng**: Sử dụng **PaddleOCR** ✅
-   - Tốc độ tốt: 5.27s/ảnh (nhanh hơn VietOCR Hybrid ~2x)
-   - Throughput tốt: 0.17 images/s
-   - Extract đầy đủ text (~200-300 chars)
-   - Độ chính xác tốt: ~80-85%
-   - ✅ **Khuyến nghị cho production khi cần cân bằng tốc độ và độ chính xác**
+2. **Cho tốc độ và số lượng text**: Sử dụng **PaddleOCR** ✅
+   - **Extract được nhiều text nhất**: 450 chars, 44 lines
+   - Tốc độ tốt: 5.34s/ảnh (nhanh hơn VietOCR Hybrid ~2x)
+   - Throughput tốt: 0.16 images/s
+   - Độ chính xác tốt: ~75-80%
+   - ✅ **Khuyến nghị cho production khi cần extract nhiều text với tốc độ tốt**
 
 3. **Cho tốc độ tối đa**: Sử dụng VietOCR Simple
    - Throughput cao nhất: 12.31 images/s
