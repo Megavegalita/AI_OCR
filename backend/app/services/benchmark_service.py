@@ -97,22 +97,22 @@ class BenchmarkService:
         image_path: str,
         iterations: int = 3,
     ) -> Dict:
-        """Benchmark PaddleOCR."""
+        """Benchmark PaddleOCR - Pure PaddleOCR (no VietOCR fallback)."""
+        from app.services.paddleocr_service import PaddleOCRService
+        
         times = []
         results = []
 
         for i in range(iterations):
             start = time.time()
             try:
-                # Force PaddleOCR by temporarily disabling VietOCR
-                result = await OCRService.process_image(image_path)
+                # Use pure PaddleOCR service (no VietOCR fallback)
+                result = await PaddleOCRService.process_image(image_path)
                 elapsed = time.time() - start
                 times.append(elapsed)
                 results.append(result)
                 
-                # Check actual engine used
-                engine = result.metadata.get("engine", "unknown")
-                logger.info(f"PaddleOCR iteration {i+1}: {elapsed:.2f}s (engine: {engine})")
+                logger.info(f"PaddleOCR iteration {i+1}: {elapsed:.2f}s | Text length: {len(result.text)}")
             except Exception as e:
                 logger.error(f"PaddleOCR iteration {i+1} failed: {e}")
 
@@ -149,7 +149,8 @@ class BenchmarkService:
             elif engine == "vietocr_hybrid":
                 tasks = [VietOCRService.process_image(img) for img in image_paths]
             else:  # paddleocr
-                tasks = [OCRService.process_image(img) for img in image_paths]
+                from app.services.paddleocr_service import PaddleOCRService
+                tasks = [PaddleOCRService.process_image(img) for img in image_paths]
 
             results = await asyncio.gather(*tasks, return_exceptions=True)
         except Exception as e:

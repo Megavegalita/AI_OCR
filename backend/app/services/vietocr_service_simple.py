@@ -103,8 +103,19 @@ class VietOCRServiceSimple:
             img = Image.open(image_path_str)
 
             # Process entire image with VietOCR
-            # VietOCR can process full images directly
+            # NOTE: VietOCR is designed for single-line text recognition, not full-page OCR
+            # When processing full-page images, it may only return a single character
+            # This is a limitation of VietOCR Simple approach
+            # For full-page OCR, use VietOCR Hybrid (PaddleOCR detection + VietOCR recognition)
             text = predictor.predict(img)
+            
+            # Log warning if result seems incomplete
+            if len(text) < 10:
+                logger.warning(
+                    f"VietOCR Simple returned only {len(text)} character(s). "
+                    "VietOCR is designed for single-line text, not full-page OCR. "
+                    "Consider using VietOCR Hybrid for full-page images."
+                )
 
             # Create a single text line result covering the whole image
             text_line = OCRTextLine(
