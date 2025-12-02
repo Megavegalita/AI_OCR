@@ -1,6 +1,7 @@
 """MinIO Service for object storage."""
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -118,7 +119,9 @@ class MinIOService:
         bucket_name = settings.minio_bucket_name
 
         try:
-            url = client.presigned_get_object(bucket_name, object_name, expires=expires_in_seconds)
+            # Convert seconds to timedelta for MinIO client
+            expires_timedelta = timedelta(seconds=expires_in_seconds)
+            url = client.presigned_get_object(bucket_name, object_name, expires=expires_timedelta)
             return url
         except S3Error as e:
             logger.error(f"Failed to get file URL: {e}")

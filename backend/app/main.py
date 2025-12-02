@@ -6,7 +6,7 @@ from typing import AsyncGenerator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import health, invoices, system
+from app.api.v1 import health, invoices, system, tasks, benchmark, benchmark
 from app.config import get_settings
 
 settings = get_settings()
@@ -45,6 +45,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=settings.api_v1_prefix, tags=["health"])
     app.include_router(system.router, prefix=settings.api_v1_prefix, tags=["system"])
     app.include_router(invoices.router, prefix=settings.api_v1_prefix, tags=["invoices"])
+    app.include_router(tasks.router, prefix=settings.api_v1_prefix, tags=["tasks"])
+    app.include_router(benchmark.router, prefix=settings.api_v1_prefix, tags=["benchmark"])
 
     return app
 

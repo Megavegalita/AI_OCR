@@ -1,0 +1,91 @@
+{
+  "timestamp": "20251202_113041",
+  "total_images": 4,
+  "iterations": 3,
+  "results": [
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "times": [
+        28.045963048934937,
+        15.765148878097534,
+        16.011871099472046
+      ],
+      "avg_time": 19.94099434216817,
+      "min_time": 15.765148878097534,
+      "max_time": 28.045963048934937,
+      "std_dev": 7.020192751405148,
+      "text_length": 922,
+      "sample_text": "0310000000201\n031000000199\nH\u00d3A XANH\n0010000000099\n56 67/5.007.000.00000000032\nBi\u00ean Ho\u00e0, T\u00ecnh \u0110\u00f3ng Nai, Vi\u1ec7t Nam\nPsc\n00 THANH TOAN\nS\u1ed0 AT\n03008053110161847\nNG\u00c0Y CT\nPh\u1ea1m 7021.10.37\n0380000039\n\u0110\u1eacU H\u1ed2 NON "
+    },
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "times": [
+        8.572875022888184,
+        6.609213829040527,
+        6.692226886749268
+      ],
+      "avg_time": 7.291438579559326,
+      "min_time": 6.609213829040527,
+      "max_time": 8.572875022888184,
+      "std_dev": 1.1105324446660811,
+      "text_length": 322,
+      "sample_text": "Nhi\u1ec1u nabilitation\n\u0110c\nL\u00e2m Nam \u0110\u1ecbnh\n01:0912935\nPHI\u1ebeU THANH TOAN\nS\u1ed1 h\u1ed3a \u0111\u01a1n: 11BL/14/02.14 6969\n0000000011161%02.50.03 AND\nTh\u1eddi gian: 02:30:03\nPreserves\nSLAPHU\n150\nCommunicate\nMANISTICALLY\n03100000002\n1"
+    },
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "times": [
+        9.709765195846558,
+        9.373485088348389,
+        9.028652906417847
+      ],
+      "avg_time": 9.370634396870932,
+      "min_time": 9.028652906417847,
+      "max_time": 9.709765195846558,
+      "std_dev": 0.34056509294719234,
+      "text_length": 352,
+      "sample_text": "H\u00d3A \u0110\u01a0N TH\u00c0NH TO\u00c1I\nS\u1ed1 H\u0110: 160120\n- TN: Nh\u00e2n Vi\u00ean Ly\nMa.136.005.5\nNg\u00e0y: 16 thg 3, 2022\n0311100.075/21-40\nGi\u1edd ra: 08:13\nGIOVALLYS\nTh\u00e0nh\n1\npentition\nSL \u0110\u01a1n gia\nti\u00ean\nAn ga ogmat trang\n295,000\n590,000\n0300"
+    },
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "times": [
+        8.962384939193726,
+        8.333728790283203,
+        8.219281196594238
+      ],
+      "avg_time": 8.505131642023722,
+      "min_time": 8.219281196594238,
+      "max_time": 8.962384939193726,
+      "std_dev": 0.400106231212322,
+      "text_length": 399,
+      "sample_text": "Consection\nStat\nPH\u01af\u01a0NG TH\u1eca G\u00d2 V\u1ea4P\nho\u00e1 \u0111\u01a1n thanh to\u00e1i\n01/2010201\nSTATE\nB.5/AI\n- M\u00e1ch h\u00e0ng: K.K.\n03100000099\n031000000199\n1\n0300000099\ns\u1eeda t\u01b0\u01a1i \u0111\u01b0\u1eddng \u0111\u00f3\n00000010\n03000000099\nPropose\n32,000\n03000000099\n2"
+    }
+  ],
+  "batch_results": [
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 4,
+      "failed": 0,
+      "total_time": 40.30037713050842,
+      "avg_time_per_image": 10.075094282627106,
+      "throughput": 0.09925465429384027
+    }
+  ],
+  "summary": {
+    "fastest_engine": "vietocr_hybrid",
+    "fastest_avg_time": 7.291438579559326,
+    "most_text_engine": "vietocr_hybrid",
+    "most_text_length": 922
+  },
+  "recommendations": [
+    "\u2705 Apple Silicon GPU (MPS) + Neural Engine detected",
+    "\ud83d\udca1 Optimal concurrency: 6-8 workers",
+    "\ud83d\udca1 Optimal batch size: 4-8 images",
+    "\u2705 vietocr_hybrid extracts 922 characters"
+  ]
+}

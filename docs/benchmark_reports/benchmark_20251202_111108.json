@@ -1,0 +1,97 @@
+{
+  "total_images": 4,
+  "results": [
+    {
+      "engine": "vietocr_simple",
+      "device": "mps",
+      "times": [
+        2.367321252822876,
+        0.03321218490600586,
+        0.03237509727478027
+      ],
+      "avg_time": 0.8109695116678873,
+      "min_time": 0.03237509727478027,
+      "max_time": 2.367321252822876,
+      "std_dev": 1.3478402100494142,
+      "text_length": 1,
+      "sample_text": "C"
+    },
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "times": [
+        14.869317054748535,
+        7.792898178100586,
+        7.935457944869995
+      ],
+      "avg_time": 10.199224392573038,
+      "min_time": 7.792898178100586,
+      "max_time": 14.869317054748535,
+      "std_dev": 4.04504696224338,
+      "text_length": 399,
+      "sample_text": "Consection\nStat\nPH\u01af\u01a0NG TH\u1eca G\u00d2 V\u1ea4P\nho\u00e1 \u0111\u01a1n thanh to\u00e1i\n01/2010201\nSTATE\nB.5/AI\n- M\u00e1ch h\u00e0ng: K.K.\n03100000099\n031000000199\n1\n0300000099\ns\u1eeda t\u01b0\u01a1i \u0111\u01b0\u1eddng \u0111\u00f3\n00000010\n03000000099\nPropose\n32,000\n03000000099\n2"
+    },
+    {
+      "engine": "paddleocr",
+      "device": "CPU/GPU (auto)",
+      "times": [
+        5.63871693611145,
+        5.19898796081543,
+        5.278933048248291
+      ],
+      "avg_time": 5.372212648391724,
+      "min_time": 5.19898796081543,
+      "max_time": 5.63871693611145,
+      "std_dev": 0.23423536406979853,
+      "text_length": 0,
+      "sample_text": ""
+    }
+  ],
+  "batch_results": [
+    {
+      "engine": "vietocr_simple",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 4,
+      "failed": 0,
+      "total_time": 0.32239413261413574,
+      "avg_time_per_image": 0.08059853315353394,
+      "throughput": 12.40717369006056
+    },
+    {
+      "engine": "vietocr_hybrid",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 4,
+      "failed": 0,
+      "total_time": 40.48771119117737,
+      "avg_time_per_image": 10.121927797794342,
+      "throughput": 0.09879540933081037
+    },
+    {
+      "engine": "paddleocr",
+      "device": "mps",
+      "total_images": 4,
+      "successful": 4,
+      "failed": 0,
+      "total_time": 24.516937971115112,
+      "avg_time_per_image": 6.129234492778778,
+      "throughput": 0.16315251132554326
+    }
+  ],
+  "summary": {
+    "fastest_engine": "vietocr_simple",
+    "fastest_avg_time": 0.8109695116678873,
+    "most_text_engine": "vietocr_hybrid",
+    "most_text_length": 399,
+    "best_throughput_engine": "vietocr_simple",
+    "best_throughput": 12.40717369006056
+  },
+  "recommendations": [
+    "\u2705 Apple Silicon GPU (MPS) + Neural Engine detected",
+    "\ud83d\udca1 Optimal concurrency: 6-8 workers",
+    "\ud83d\udca1 Optimal batch size: 4-8 images",
+    "\u2705 vietocr_hybrid extracts most text (399 characters)",
+    "\ud83d\ude80 vietocr_simple has best throughput: 12.41 images/s"
+  ]
+}

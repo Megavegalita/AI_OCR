@@ -40,6 +40,100 @@ services:
       - app_network
     restart: unless-stopped
 
+  # API Service
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai_ocr_api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/ai_ocr
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minio_password
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # Celery Workers
+  worker-ocr:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    container_name: ai_ocr_worker_ocr
+    # Optimize concurrency: 4 workers for better GPU utilization
+    # Note: For GPU (CUDA), can increase further based on GPU memory
+    command: celery -A app.worker.celery_app worker --loglevel=info --queues=ocr_tasks --concurrency=4 --prefetch-multiplier=1
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/ai_ocr
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minio_password
+      - OLLAMA_HOST=http://ollama:11434
+      - OCR_USE_GPU=true
+    volumes:
+      - ./backend:/app
+      - ./resources:/app/resources
+    # Enable GPU support for NVIDIA GPU (uncomment if using NVIDIA GPU)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  worker-ai:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    container_name: ai_ocr_worker_ai
+    command: celery -A app.worker.celery_app worker --loglevel=info --queues=ai_extraction --concurrency=1
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/ai_ocr
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minio_password
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
   # Object Storage
   minio:
     image: minio/minio:latest

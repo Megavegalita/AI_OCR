@@ -1,5 +1,6 @@
 """Database repository for invoices."""
 
+import json
 import logging
 from datetime import datetime
 from uuid import UUID, uuid4
@@ -90,7 +91,11 @@ class InvoiceRepository:
             )
 
             if row:
-                return Invoice(**dict(row))
+                row_dict = dict(row)
+                # Parse extracted_data from JSON string to dict
+                if row_dict.get("extracted_data") and isinstance(row_dict["extracted_data"], str):
+                    row_dict["extracted_data"] = json.loads(row_dict["extracted_data"])
+                return Invoice(**row_dict)
             return None
 
     @staticmethod
@@ -116,7 +121,11 @@ class InvoiceRepository:
 
         for field, value in update_dict.items():
             update_fields.append(f"{field} = ${param_index}")
-            values.append(value)
+            # Serialize extracted_data to JSON string for JSONB column
+            if field == "extracted_data" and value is not None:
+                values.append(json.dumps(value))
+            else:
+                values.append(value)
             param_index += 1
 
         if not update_fields:
@@ -182,7 +191,14 @@ class InvoiceRepository:
 
         async with pool.acquire() as conn:
             rows = await conn.fetch(query, *values)
-            return [Invoice(**dict(row)) for row in rows]
+            result = []
+            for row in rows:
+                row_dict = dict(row)
+                # Parse extracted_data from JSON string to dict
+                if row_dict.get("extracted_data") and isinstance(row_dict["extracted_data"], str):
+                    row_dict["extracted_data"] = json.loads(row_dict["extracted_data"])
+                result.append(Invoice(**row_dict))
+            return result
 
     @staticmethod
     async def approve(invoice_id: UUID, approved_by: UUID) -> Invoice | None:
