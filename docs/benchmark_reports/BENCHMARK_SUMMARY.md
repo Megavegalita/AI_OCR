@@ -34,9 +34,9 @@ Báo cáo này tổng hợp kết quả benchmark các phương pháp OCR đã �
 
 | Engine | Device | Processed | Total Time | Avg/Image | Throughput | Status |
 |--------|--------|-----------|------------|-----------|------------|--------|
-| VietOCR Simple | MPS | 4/4 | 0.29s | 0.07s | 13.87 images/s | ⚠️ Limited |
-| VietOCR Hybrid | MPS | **4/4** | 45.48s | 11.37s | 0.09 images/s | ✅ Working |
-| PaddleOCR | CPU/GPU | 4/4 | ~0.5-2.0s | ~0.1-0.5s | ~2-8 images/s | ✅ Fixed |
+| VietOCR Simple | MPS | 4/4 | 0.29s | 0.07s | 13.61 images/s | ⚠️ Limited |
+| VietOCR Hybrid | MPS | **4/4** | 38.55s | 9.64s | 0.10 images/s | ✅ Working |
+| PaddleOCR | CPU/GPU | 4/4 | 23.70s | 5.92s | 0.17 images/s | 🔄 Fixing |
 
 **Lưu ý:**
 - ⚠️ VietOCR Simple: Throughput cao nhưng chỉ extract được 1 ký tự/ảnh (không phù hợp)

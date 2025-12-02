@@ -96,23 +96,46 @@ class PaddleOCRService:
 
             if result and result[0]:
                 for line in result[0]:
-                    if line and len(line) >= 2:
-                        try:
+                    if not line:
+                        continue
+                    
+                    try:
+                        # Handle different formats
+                        # Old format: [bbox_coords, (text, confidence)]
+                        # New format: might be different structure
+                        
+                        if isinstance(line, list) and len(line) >= 2:
                             bbox_coords = line[0]
                             text_info = line[1]
                             
-                            # Handle different formats
-                            if isinstance(text_info, tuple):
-                                text, confidence = text_info
+                            # Extract text and confidence
+                            if isinstance(text_info, tuple) and len(text_info) >= 2:
+                                text, confidence = text_info[0], text_info[1]
+                            elif isinstance(text_info, tuple) and len(text_info) == 1:
+                                text, confidence = text_info[0], 0.95
+                            elif isinstance(text_info, str):
+                                text, confidence = text_info, 0.95
                             else:
                                 text = str(text_info)
                                 confidence = 0.95
                             
+                            # Skip if text is empty
+                            if not text or not str(text).strip():
+                                continue
+                            
                             # Convert bbox to BoundingBox
                             if isinstance(bbox_coords, list) and len(bbox_coords) >= 4:
-                                # Extract coordinates
-                                x_coords = [float(coord[0]) for coord in bbox_coords if isinstance(coord, (list, tuple)) and len(coord) >= 2]
-                                y_coords = [float(coord[1]) for coord in bbox_coords if isinstance(coord, (list, tuple)) and len(coord) >= 2]
+                                # Extract coordinates - handle both formats
+                                x_coords = []
+                                y_coords = []
+                                
+                                for coord in bbox_coords:
+                                    if isinstance(coord, (list, tuple)) and len(coord) >= 2:
+                                        try:
+                                            x_coords.append(float(coord[0]))
+                                            y_coords.append(float(coord[1]))
+                                        except (ValueError, TypeError, IndexError):
+                                            continue
                                 
                                 if x_coords and y_coords:
                                     bbox = BoundingBox(
@@ -123,15 +146,18 @@ class PaddleOCRService:
                                     )
                                     
                                     text_line = OCRTextLine(
-                                        text=text,
+                                        text=str(text).strip(),
                                         confidence=float(confidence),
                                         bbox=bbox,
                                     )
                                     text_lines.append(text_line)
-                                    full_text_parts.append(text)
-                        except Exception as e:
-                            logger.warning(f"Failed to parse line: {e}")
-                            continue
+                                    full_text_parts.append(str(text).strip())
+                                    logger.debug(f"Parsed line: '{text[:50]}...'")
+                        else:
+                            logger.warning(f"Unexpected line format: {type(line)}, length: {len(line) if isinstance(line, list) else 'N/A'}")
+                    except Exception as e:
+                        logger.warning(f"Failed to parse line: {e}, line: {line}")
+                        continue
 
             full_text = "\n".join(full_text_parts)
             avg_confidence = (
